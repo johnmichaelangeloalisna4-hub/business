@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { ModalLoadingFallback } from "./ListingSkeletons";
 
-// React Lazy Load ContactModal on demand
 const ContactModal = dynamic(
   () => import("./ContactModal").then((mod) => mod.ContactModal),
   {
@@ -50,6 +49,9 @@ export function ListingCard({ listing }: ListingCardProps) {
 
   const categoryLabel = getCategoryLabel(listing.category);
   const detailUrl = `/listings/${listing.slug}`;
+  const locationLabel = listing.barangay
+    ? `Brgy. ${listing.barangay}, Villareal`
+    : `${listing.city}, ${listing.province}`;
 
   return (
     <>
@@ -68,14 +70,12 @@ export function ListingCard({ listing }: ListingCardProps) {
             loading="lazy"
           />
 
-          {/* Neutral Category Tag */}
           <div className="absolute top-3 left-3 z-10">
             <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-white/95 text-slate-800 border border-slate-200/90 text-xs font-semibold">
               {categoryLabel}
             </span>
           </div>
 
-          {/* Quantity Badge */}
           {listing.quantity > 1 && (
             <div className="absolute bottom-3 right-3 bg-[#0F172A]/85 text-white text-xs font-semibold px-2.5 py-1 rounded-md tabular-nums">
               {listing.quantity} heads
@@ -86,7 +86,6 @@ export function ListingCard({ listing }: ListingCardProps) {
         {/* Card Content */}
         <div className="p-5 flex-1 flex flex-col justify-between gap-4">
           <div className="space-y-3">
-            {/* Price & Negotiability */}
             <div className="flex items-baseline justify-between gap-2">
               <span className="font-display text-2xl font-bold text-slate-900 tracking-[-0.02em] tabular-nums">
                 {formatCurrency(listing.price)}
@@ -102,14 +101,12 @@ export function ListingCard({ listing }: ListingCardProps) {
               </span>
             </div>
 
-            {/* Listing Title */}
             <Link href={detailUrl} className="block">
               <h3 className="font-semibold text-slate-900 group-hover:text-brand-700 text-base line-clamp-2 leading-snug transition-colors duration-150">
                 {listing.title}
               </h3>
             </Link>
 
-            {/* Key Specs */}
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="inline-flex items-center gap-1 font-medium text-slate-700 bg-[#FAFAFA] border border-slate-200 px-2.5 py-1 rounded-md tabular-nums">
                 <Scale className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
@@ -128,13 +125,10 @@ export function ListingCard({ listing }: ListingCardProps) {
               </span>
             </div>
 
-            {/* Location & Seller */}
             <div className="pt-3 border-t border-slate-100 space-y-1.5 text-xs">
               <div className="flex items-center gap-1.5 text-slate-600">
                 <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
-                <span className="truncate">
-                  {listing.city}, {listing.province}
-                </span>
+                <span className="truncate">{locationLabel}</span>
               </div>
 
               <div className="flex items-center gap-2 text-slate-600">
@@ -154,7 +148,6 @@ export function ListingCard({ listing }: ListingCardProps) {
             </div>
           </div>
 
-          {/* Action Row: Primary Contact + Secondary Detail */}
           <div className="flex items-center gap-2 pt-1">
             <button
               type="button"
@@ -176,7 +169,6 @@ export function ListingCard({ listing }: ListingCardProps) {
         </div>
       </article>
 
-      {/* Lazy Loaded Contact Modal */}
       {showContactModal && (
         <ContactModal
           listing={listing}

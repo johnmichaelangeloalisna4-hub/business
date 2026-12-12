@@ -1,26 +1,62 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Lock, Mail, ArrowRight, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useAuth } from "@/components/auth/AuthProvider";
+import {
+  Lock,
+  Mail,
+  ArrowRight,
+  ShieldCheck,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  AlertCircle,
+} from "lucide-react";
 
-export default function LoginPage() {
+function getSafeRedirect(nextParam: string | null, fallback: string): string {
+  if (!nextParam) return fallback;
+  if (nextParam.startsWith("/") && !nextParam.startsWith("//")) {
+    return nextParam;
+  }
+  return fallback;
+}
+
+function LoginFormContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { signIn, signInAsDemoRole, isDemoMode } = useAuth();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const nextParam = searchParams.get("next");
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    router.push("/dashboard");
+    setErrorMsg(null);
+    setSubmitting(true);
+    try {
+      const res = await signIn(email, password);
+      if (!res.ok) {
+        setErrorMsg(res.error || "Hindi makapag-login. Pakisuri ang iyong detalye.");
+        return;
+      }
+      router.push(getSafeRedirect(nextParam, "/dashboard"));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleQuickDemoLogin = (role: "seller" | "buyer" | "admin") => {
-    if (role === "admin") {
-      router.push("/admin");
-    } else {
-      router.push("/dashboard");
-    }
+    signInAsDemoRole(role);
+    const defaultRoute =
+      role === "admin" ? "/admin" : role === "buyer" ? "/messages" : "/dashboard";
+    router.push(getSafeRedirect(nextParam, defaultRoute));
   };
 
   return (
@@ -39,10 +75,10 @@ export default function LoginPage() {
             </div>
             <div className="space-y-2">
               <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-white">
-                Direktang Kalakalan ng Baboy
+                BaboyHub Villareal, Samar
               </h2>
               <p className="text-sm text-slate-400 leading-relaxed">
-                Pamahalaan ang iyong mga post ng biik at fatteners, at sagutin agad ang mga mamimili sa inyong probinsya.
+                Pamahalaan ang iyong mga post ng biik at fatteners, at sagutin agad ang mga mamimili sa Villareal, Samar.
               </p>
             </div>
           </div>
@@ -54,7 +90,7 @@ export default function LoginPage() {
             </li>
             <li className="flex items-center gap-2.5">
               <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>Verified raiser profiles at biosecurity reminders</span>
+              <span>Role-protected accounts at verified raiser badges</span>
             </li>
           </ul>
         </div>
@@ -70,35 +106,42 @@ export default function LoginPage() {
             </p>
           </div>
 
-          {/* Quick Demo Switcher */}
-          <div className="bg-[#FAFAFA] p-4 rounded-xl border border-slate-200 space-y-2.5">
-            <p className="text-xs font-semibold text-slate-600">
-              One-Click Demo Access
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => handleQuickDemoLogin("seller")}
-                className="min-h-[44px] px-3 bg-white hover:bg-brand-50 hover:border-brand-300 rounded-lg text-xs font-semibold text-slate-800 border border-slate-200 transition-colors duration-150"
-              >
-                Seller
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickDemoLogin("buyer")}
-                className="min-h-[44px] px-3 bg-white hover:bg-brand-50 hover:border-brand-300 rounded-lg text-xs font-semibold text-slate-800 border border-slate-200 transition-colors duration-150"
-              >
-                Buyer
-              </button>
-              <button
-                type="button"
-                onClick={() => handleQuickDemoLogin("admin")}
-                className="min-h-[44px] px-3 bg-white hover:bg-slate-100 rounded-lg text-xs font-semibold text-slate-800 border border-slate-200 transition-colors duration-150"
-              >
-                Admin
-              </button>
+          {/* Quick Demo Switcher — Only visible when running in local demo mode */}
+          {isDemoMode && (
+            <div className="bg-[#FAFAFA] p-4 rounded-xl border border-slate-200 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-slate-700">
+                  Local Demo Access
+                </p>
+                <span className="text-[11px] font-medium text-slate-500">
+                  Session-only preview
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleQuickDemoLogin("seller")}
+                  className="min-h-[44px] px-3 bg-white hover:bg-brand-50 hover:border-brand-300 rounded-lg text-xs font-semibold text-slate-800 border border-slate-200 transition-colors duration-150"
+                >
+                  Seller
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickDemoLogin("buyer")}
+                  className="min-h-[44px] px-3 bg-white hover:bg-brand-50 hover:border-brand-300 rounded-lg text-xs font-semibold text-slate-800 border border-slate-200 transition-colors duration-150"
+                >
+                  Buyer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickDemoLogin("admin")}
+                  className="min-h-[44px] px-3 bg-white hover:bg-slate-100 rounded-lg text-xs font-semibold text-slate-800 border border-slate-200 transition-colors duration-150"
+                >
+                  Admin
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
@@ -117,6 +160,7 @@ export default function LoginPage() {
                   id="login-email"
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="cardo@santosfarm.ph"
@@ -139,21 +183,38 @@ export default function LoginPage() {
                 />
                 <input
                   id="login-password"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   required
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full h-11 pl-10 pr-3.5 text-sm bg-[#FAFAFA] focus:bg-white border border-slate-200 rounded-lg focus:border-brand-700 focus:ring-0 text-slate-900 transition-colors duration-150"
+                  className="w-full h-11 pl-10 pr-11 text-sm bg-[#FAFAFA] focus:bg-white border border-slate-200 rounded-lg focus:border-brand-700 focus:ring-0 text-slate-900 transition-colors duration-150"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Itago ang password" : "Ipakita ang password"}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center text-slate-400 hover:text-slate-700 rounded-md"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 
+            {errorMsg && (
+              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
             <button
               type="submit"
-              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-2.5 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-lg transition-colors duration-150"
+              disabled={submitting}
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-2.5 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-lg transition-colors duration-150 disabled:opacity-50"
             >
-              <span>Mag-login</span>
+              <span>{submitting ? "Sinusuri..." : "Mag-login"}</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </form>
@@ -170,5 +231,19 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[85vh] bg-[#FAFAFA] flex items-center justify-center p-4">
+          <div className="text-sm text-slate-500">Naglo-load...</div>
+        </div>
+      }
+    >
+      <LoginFormContent />
+    </Suspense>
   );
 }

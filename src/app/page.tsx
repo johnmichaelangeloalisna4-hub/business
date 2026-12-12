@@ -13,7 +13,6 @@ import {
   MapPin,
 } from "lucide-react";
 
-// React Lazy Load MarketplaceFeed for fast initial page render
 const MarketplaceFeed = dynamic(
   () => import("@/components/marketplace/MarketplaceFeed").then((mod) => mod.MarketplaceFeed),
   {
@@ -30,7 +29,7 @@ export default async function HomePage({ searchParams }: PageProps) {
   const query = typeof searchParams.q === "string" ? searchParams.q : undefined;
   const breed = typeof searchParams.breed === "string" ? searchParams.breed : undefined;
   const category = typeof searchParams.category === "string" ? searchParams.category : undefined;
-  const province = typeof searchParams.province === "string" ? searchParams.province : undefined;
+  const barangay = typeof searchParams.barangay === "string" ? searchParams.barangay : undefined;
   const minPrice = searchParams.minPrice ? Number(searchParams.minPrice) : undefined;
   const maxPrice = searchParams.maxPrice ? Number(searchParams.maxPrice) : undefined;
   const minWeight = searchParams.minWeight ? Number(searchParams.minWeight) : undefined;
@@ -44,7 +43,7 @@ export default async function HomePage({ searchParams }: PageProps) {
     query,
     breed,
     category,
-    province,
+    barangay,
     minPrice,
     maxPrice,
     minWeight,
@@ -56,7 +55,9 @@ export default async function HomePage({ searchParams }: PageProps) {
 
   const totalHeads = initialListings.reduce((sum, item) => sum + item.quantity, 0);
   const vaccinatedCount = initialListings.filter((item) => item.is_vaccinated).length;
-  const uniqueProvinces = new Set(initialListings.map((item) => item.province)).size;
+  const activeBarangays = new Set(
+    initialListings.map((item) => item.barangay).filter(Boolean)
+  ).size;
 
   return (
     <div className="min-h-screen bg-[#FAFAFA]">
@@ -68,17 +69,17 @@ export default async function HomePage({ searchParams }: PageProps) {
             <div className="lg:col-span-7 space-y-6">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 border border-brand-200 text-brand-800 text-xs font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-brand-600" aria-hidden="true" />
-                <span>BaboyHub Pilipinas</span>
+                <span>Villareal, Samar</span>
                 <span className="text-brand-300">/</span>
-                <span className="text-brand-700 font-medium">Diretso sa Kulungan</span>
+                <span className="text-brand-700 font-medium">Lokal na Kalakalan</span>
               </div>
 
               <div className="space-y-3">
                 <h1 className="font-display text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-[-0.025em] leading-[1.12] text-slate-900">
-                  Bili at benta ng <span className="text-brand-700">baboy at biik</span> diretso sa hog raiser.
+                  Bili at benta ng <span className="text-brand-700">baboy at biik</span> sa Villareal, Samar.
                 </h1>
                 <p className="text-slate-600 text-base leading-relaxed max-w-2xl">
-                  Madaling makipag-ugnayan sa mga subok na nag-aalaga ng baboy sa inyong probinsya. Walang ahente at walang komisyon—direktang tawag o SMS.
+                  Madaling makipag-ugnayan sa mga subok na nag-aalaga ng baboy sa lahat ng barangay ng Villareal, Samar. Walang ahente at walang komisyon—direktang tawag o SMS.
                 </p>
               </div>
 
@@ -123,10 +124,11 @@ export default async function HomePage({ searchParams }: PageProps) {
                 <div className="col-span-2 bg-[#FAFAFA] border border-slate-200 rounded-2xl p-6 flex items-center justify-between gap-4">
                   <div className="space-y-1">
                     <span className="text-xs font-medium text-slate-500 block">
-                      Available na Ulo (Live Inventory)
+                      Available na Ulo sa Villareal
                     </span>
                     <p className="font-display text-3xl font-bold text-slate-900 tabular-nums tracking-[-0.02em]">
-                      {totalHeads.toLocaleString("en-PH")} <span className="text-base font-medium text-slate-500">heads</span>
+                      {totalHeads.toLocaleString("en-PH")}{" "}
+                      <span className="text-base font-medium text-slate-500">heads</span>
                     </p>
                   </div>
                   <span className="px-2.5 py-1 rounded-md bg-brand-50 border border-brand-200 text-brand-800 text-xs font-semibold tabular-nums shrink-0">
@@ -140,7 +142,9 @@ export default async function HomePage({ searchParams }: PageProps) {
                   </span>
                   <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
                     {vaccinatedCount}
-                    <span className="text-sm font-medium text-slate-400">/{initialListings.length}</span>
+                    <span className="text-sm font-medium text-slate-400">
+                      /{initialListings.length}
+                    </span>
                   </p>
                   <p className="text-xs text-slate-500">Kumpleto sa health record</p>
                 </div>
@@ -148,13 +152,13 @@ export default async function HomePage({ searchParams }: PageProps) {
                 <div className="bg-[#FAFAFA] border border-slate-200 rounded-2xl p-5 space-y-1.5">
                   <span className="text-xs font-medium text-slate-500 flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-brand-700" aria-hidden="true" />
-                    Saklaw na Lugar
+                    Aktibong Barangay
                   </span>
                   <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
-                    {uniqueProvinces}
-                    <span className="text-sm font-medium text-slate-500 ml-1">probinsya</span>
+                    {activeBarangays}
+                    <span className="text-sm font-medium text-slate-400">/38</span>
                   </p>
-                  <p className="text-xs text-slate-500">Luzon, Visayas, Mindanao</p>
+                  <p className="text-xs text-slate-500">Villareal, Samar</p>
                 </div>
               </div>
             </div>

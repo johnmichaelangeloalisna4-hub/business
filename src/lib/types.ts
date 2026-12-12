@@ -2,6 +2,10 @@ export type UserRole = 'buyer' | 'seller' | 'admin';
 export type ListingStatus = 'available' | 'reserved' | 'sold';
 export type HogCategory = 'piglet' | 'fattener' | 'breeder' | 'sow' | 'boar';
 
+export const MUNICIPALITY_NAME = 'Villareal';
+export const PROVINCE_NAME = 'Samar';
+export const DEFAULT_LOCATION = 'Villareal, Samar';
+
 export interface Profile {
   id: string;
   full_name: string;
@@ -83,6 +87,7 @@ export interface SearchFilters {
   category?: string;
   province?: string;
   city?: string;
+  barangay?: string;
   minPrice?: number;
   maxPrice?: number;
   minWeight?: number;
@@ -111,21 +116,48 @@ export const HOG_CATEGORIES: { id: HogCategory; label: string; tagalog: string }
   { id: 'boar', label: 'Boars / Studs', tagalog: 'Barako' },
 ];
 
-export const MAJOR_PROVINCES = [
-  'All Provinces',
-  'Batangas',
-  'Bulacan',
-  'Cebu',
-  'Pampanga',
-  'Davao del Sur',
-  'Bukidnon',
-  'Iloilo',
-  'Pangasinan',
-  'Tarlac',
-  'Laguna',
-  'Cavite',
-  'Quezon',
-  'Camarines Sur',
-  'South Cotabato',
-  'Negros Occidental',
+// Complete 38 official PSA barangays of Villareal, Samar
+export const VILLAREAL_BARANGAYS = [
+  'All Barangays',
+  'Banquil',
+  'Bino-ongan',
+  'Burabod',
+  'Cambaguio',
+  'Canmucat',
+  'Central (Poblacion)',
+  'Conant',
+  'Guintarcan',
+  'Himyangan',
+  'Igot',
+  'Inarumbacan',
+  'Inasudlan',
+  'Lam-awan',
+  'Lamingao',
+  'Lawa-an',
+  'Macopa',
+  'Mahayag',
+  'Malonoy',
+  'Mercado (Poblacion)',
+  'Miramar (Poblacion)',
+  'Nagcaduha',
+  'Pacao',
+  'Pacoyoy',
+  'Pangpang',
+  'Patag',
+  'Plaridel',
+  'Polangi',
+  'San Andres',
+  'San Fernando',
+  'San Rafael (Buaya)',
+  'San Roque',
+  'Santa Rosa',
+  'Santo Niño',
+  'Soledad (Poblacion)',
+  'Tayud (Poblacion)',
+  'Tomabe',
+  'Ulayan',
+  'Villarosa (Poblacion)',
 ] as const;
+
+// Kept as alias for backwards compatibility
+export const MAJOR_PROVINCES = ['Samar'] as const;

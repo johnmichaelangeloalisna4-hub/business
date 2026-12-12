@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { MarketplaceService } from "@/lib/data/marketplace-service";
 import { Listing } from "@/lib/types";
 import { formatCurrency, formatWeight } from "@/lib/utils";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { RouteGuard } from "@/components/auth/RouteGuard";
 import {
   Plus,
   Eye,
@@ -18,20 +20,23 @@ import {
   Phone,
 } from "lucide-react";
 
-export default function SellerDashboardPage() {
+function DashboardContent() {
+  const { user } = useAuth();
   const [myListings, setMyListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const loadListings = async () => {
+  const sellerId = user?.role === "seller" ? user.id : "seller-1";
+
+  const loadListings = useCallback(async () => {
     setLoading(true);
-    const data = await MarketplaceService.getMyListings("seller-1");
+    const data = await MarketplaceService.getMyListings(sellerId);
     setMyListings(data);
     setLoading(false);
-  };
+  }, [sellerId]);
 
   useEffect(() => {
     loadListings();
-  }, []);
+  }, [loadListings]);
 
   const handleStatusChange = async (id: string, status: Listing["status"]) => {
     await MarketplaceService.updateListingStatus(id, status);
@@ -55,36 +60,48 @@ export default function SellerDashboardPage() {
         {/* Clean Seller Profile Header */}
         <section className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="flex items-start sm:items-center gap-4">
-            <div className="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=250&q=80"
-                alt="Mang Cardo"
-                className="w-full h-full object-cover"
-              />
+            <div className="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center font-bold text-slate-700 text-xl">
+              {user?.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={user.avatar_url}
+                  alt={user.full_name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                user?.full_name?.charAt(0) || "S"
+              )}
             </div>
 
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-900 tracking-[-0.02em]">
-                  Mang Cardo Santos
+                  {user?.full_name || "Mang Cardo Santos"}
                 </h1>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-brand-50 border border-brand-200 text-brand-800 text-xs font-semibold">
-                  <ShieldCheck className="w-3.5 h-3.5 text-brand-700" aria-hidden="true" />
-                  Verified Raiser
-                </span>
+                {user?.is_verified ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-brand-50 border border-brand-200 text-brand-800 text-xs font-semibold">
+                    <ShieldCheck className="w-3.5 h-3.5 text-brand-700" aria-hidden="true" />
+                    Verified Raiser
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                    Pending Verification
+                  </span>
+                )}
               </div>
               <p className="text-sm text-slate-600">
-                Santos Family Hog Farm &middot; Lipa City, Batangas
+                {user?.farm_name || "Lokal na Babuyan"} &middot; Villareal, Samar
               </p>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 pt-1 tabular-nums">
-                <span className="inline-flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                  0917 842 1928
-                </span>
+                {user?.phone && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                    {user.phone}
+                  </span>
+                )}
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                  Sabang, Lipa City
+                  {user?.location || "Brgy. Central (Poblacion), Villareal, Samar"}
                 </span>
               </div>
             </div>
@@ -128,7 +145,7 @@ export default function SellerDashboardPage() {
             <span className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums mt-2">
               {myListings.length}
             </span>
-            <span className="text-xs text-brand-700 font-medium mt-1">Live sa feed</span>
+            <span className="text-xs text-brand-700 font-medium mt-1">Live sa Villareal</span>
           </div>
 
           <div className="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 flex flex-col justify-between">
@@ -182,7 +199,7 @@ export default function SellerDashboardPage() {
                   Wala ka pang na-post na baboy
                 </p>
                 <p className="text-sm text-slate-500">
-                  Mag-post nang libre upang direktang makita ng mga mamimili.
+                  Mag-post nang libre upang makita agad ng mga mamimili sa Villareal, Samar.
                 </p>
               </div>
               <Link
@@ -200,14 +217,10 @@ export default function SellerDashboardPage() {
                   key={item.id}
                   className="p-5 sm:p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 hover:bg-[#FAFAFA] transition-colors duration-150"
                 >
-                  {/* Item Info */}
                   <div className="flex items-start sm:items-center gap-3.5 min-w-0 w-full lg:w-auto">
                     <div className="relative w-16 h-14 rounded-lg overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
                       <Image
-                        src={
-                          item.images[0] ||
-                          "https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=400&q=80"
-                        }
+                        src={item.images[0] || "/images/pigs/landrace-piglets.jpg"}
                         alt={item.title}
                         fill
                         sizes="64px"
@@ -238,7 +251,6 @@ export default function SellerDashboardPage() {
                     </div>
                   </div>
 
-                  {/* Status Segmented Control & Actions */}
                   <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 w-full lg:w-auto">
                     <div
                       role="group"
@@ -308,5 +320,13 @@ export default function SellerDashboardPage() {
         </section>
       </div>
     </div>
+  );
+}
+
+export default function SellerDashboardPage() {
+  return (
+    <RouteGuard allowedRoles={["seller", "admin"]}>
+      <DashboardContent />
+    </RouteGuard>
   );
 }

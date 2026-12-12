@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Listing } from "@/lib/types";
 import { MarketplaceService } from "@/lib/data/marketplace-service";
-import { X, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { checkActionCooldown, sanitizeText } from "@/lib/security";
+import { X, AlertTriangle, CheckCircle2, AlertCircle } from "lucide-react";
 
 interface ReportModalProps {
   listing: Listing;
@@ -15,26 +16,48 @@ export function ReportModal({ listing, onClose }: ReportModalProps) {
   const [details, setDetails] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const reasons = [
     "Nabenta na (Sold already) pero nakapost pa rin",
     "Maling presyo o hinalang scam / bogus seller",
-    "Maling lokasyon o hindi totoo ang kulungan",
+    "Maling barangay o hindi totoo ang kulungan",
     "May sakit ang baboy o lumalabag sa biosecurity (ASF)",
     "Iba pang kadahilanan",
   ];
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
+
+    const waitSeconds = checkActionCooldown("submit_report", 15000);
+    if (waitSeconds > 0) {
+      setErrorMsg(`Maghintay ng ${waitSeconds}s bago mag-report muli.`);
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      await MarketplaceService.submitReport(listing.id, reason, details);
+      await MarketplaceService.submitReport(
+        listing.id,
+        sanitizeText(reason, 200),
+        sanitizeText(details, 1500)
+      );
       setSubmitted(true);
       setTimeout(() => {
         onClose();
       }, 1800);
     } catch (err) {
       console.error(err);
+      setErrorMsg("Hindi naisumite ang ulat. Pakisubukan muli.");
     } finally {
       setIsSubmitting(false);
     }
@@ -45,10 +68,13 @@ export function ReportModal({ listing, onClose }: ReportModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="report-modal-title"
+      onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50"
     >
-      <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 overflow-hidden relative max-h-[90vh] flex flex-col">
-        {/* Clean Light Header */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white w-full max-w-md rounded-2xl border border-slate-200 overflow-hidden relative max-h-[90vh] flex flex-col"
+      >
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
@@ -78,7 +104,7 @@ export function ReportModal({ listing, onClose }: ReportModalProps) {
                 Salamat sa iyong ulat
               </h4>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Susuriin ito ng aming moderation team upang mapanatiling ligtas ang BaboyHub.
+                Susuriin ito agad ng aming Villareal moderation team upang mapanatiling ligtas ang BaboyHub.
               </p>
             </div>
           ) : (
@@ -121,12 +147,20 @@ export function ReportModal({ listing, onClose }: ReportModalProps) {
                 <textarea
                   id="report-details"
                   rows={2}
+                  maxLength={1500}
                   value={details}
                   onChange={(e) => setDetails(e.target.value)}
                   placeholder="Magbigay ng dagdag na detalye..."
                   className="w-full text-sm p-3 bg-[#FAFAFA] border border-slate-200 rounded-lg focus:bg-white focus:border-brand-700 focus:ring-0 resize-none"
                 />
               </div>
+
+              {errorMsg && (
+                <p className="text-xs text-rose-700 flex items-center gap-1.5 font-medium">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{errorMsg}</span>
+                </p>
+              )}
 
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button

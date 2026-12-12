@@ -1,26 +1,54 @@
-import { Listing, Message, Report, SearchFilters, Profile } from "@/lib/types";
+import { Listing, Message, Profile, Report, SearchFilters } from "@/lib/types";
 import { MOCK_LISTINGS, MOCK_PROFILES, MOCK_MESSAGES, MOCK_REPORTS } from "./mock-data";
 import { isSupabaseConfigured, supabase } from "../supabase/client";
+import { isSafeImageUrl, sanitizeText } from "../security";
 
-// Local storage key for fallback persistence in browser
-const STORAGE_KEY_LISTINGS = "baboyhub_listings_data_v2";
-const STORAGE_KEY_MESSAGES = "baboyhub_messages_data_v2";
-const STORAGE_KEY_REPORTS = "baboyhub_reports_data_v2";
+const STORAGE_KEY_LISTINGS = "baboyhub_listings_villareal_v3";
+const STORAGE_KEY_MESSAGES = "baboyhub_messages_villareal_v3";
+const STORAGE_KEY_REPORTS = "baboyhub_reports_villareal_v3";
+const STORAGE_KEY_PROFILES = "baboyhub_profiles_villareal_v3";
 
-// Helper to get local persisted listings if in browser
-function getLocalListings(): Listing[] {
+function getLocalProfiles(): Profile[] {
   if (typeof window === "undefined") {
-    return MOCK_LISTINGS;
+    return MOCK_PROFILES;
   }
   try {
-    const saved = localStorage.getItem(STORAGE_KEY_LISTINGS);
-    if (saved) {
-      return JSON.parse(saved);
-    }
+    const saved = localStorage.getItem(STORAGE_KEY_PROFILES);
+    if (saved) return JSON.parse(saved);
   } catch {
     // fallback
   }
-  return MOCK_LISTINGS;
+  return MOCK_PROFILES;
+}
+
+function saveLocalProfiles(profiles: Profile[]) {
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.setItem(STORAGE_KEY_PROFILES, JSON.stringify(profiles));
+    } catch {
+      // ignore
+    }
+  }
+}
+
+function getLocalListings(): Listing[] {
+  const profiles = getLocalProfiles();
+  let listings = MOCK_LISTINGS;
+  if (typeof window !== "undefined") {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_LISTINGS);
+      if (saved) {
+        listings = JSON.parse(saved);
+      }
+    } catch {
+      // fallback
+    }
+  }
+  // Hydrate latest seller verification status
+  return listings.map((l) => {
+    const freshSeller = profiles.find((p) => p.id === l.seller_id);
+    return freshSeller ? { ...l, seller: freshSeller } : l;
+  });
 }
 
 function saveLocalListings(listings: Listing[]) {
@@ -35,7 +63,6 @@ function saveLocalListings(listings: Listing[]) {
 
 export const MarketplaceService = {
   async getListings(filters: SearchFilters = {}): Promise<Listing[]> {
-    // If Supabase is configured and in client, we can query it
     if (isSupabaseConfigured() && supabase) {
       try {
         let query = supabase
@@ -53,6 +80,9 @@ export const MarketplaceService = {
         if (filters.category && filters.category !== "all") {
           query = query.eq("category", filters.category);
         }
+        if (filters.barangay && filters.barangay !== "All Barangays") {
+          query = query.ilike("barangay", `%${filters.barangay}%`);
+        }
         if (filters.province && filters.province !== "All Provinces") {
           query = query.ilike("province", `%${filters.province}%`);
         }
@@ -69,10 +99,9 @@ export const MarketplaceService = {
           query = query.lte("weight_kg", filters.maxWeight);
         }
         if (filters.query) {
-          query = query.textSearch("search_vector", filters.query);
+          query = query.textSearch("search_vector", sanitizeText(filters.query, 120));
         }
 
-        // Sorting
         if (filters.sortBy === "price_asc") {
           query = query.order("price", { ascending: true });
         } else if (filters.sortBy === "price_desc") {
@@ -89,7 +118,10 @@ export const MarketplaceService = {
         if (!error && data && data.length > 0) {
           return data.map((item) => ({
             ...item,
-            images: item.images?.map((img: { image_url: string }) => img.image_url) || [],
+            images:
+              item.images
+                ?.map((img: { image_url: string }) => img.image_url)
+                .filter((u: string) => isSafeImageUrl(u)) || [],
           }));
         }
       } catch (err) {
@@ -97,7 +129,6 @@ export const MarketplaceService = {
       }
     }
 
-    // Mock / Local Storage Fallback with rich client filtering
     let results = [...getLocalListings()];
 
     if (filters.breed && filters.breed !== "All Breeds") {
@@ -107,6 +138,14 @@ export const MarketplaceService = {
     }
     if (filters.category && filters.category !== "all") {
       results = results.filter((l) => l.category === filters.category);
+    }
+    if (filters.barangay && filters.barangay !== "All Barangays") {
+      const targetBrgy = filters.barangay.toLowerCase();
+      results = results.filter(
+        (l) =>
+          (l.barangay && l.barangay.toLowerCase().includes(targetBrgy)) ||
+          l.location.toLowerCase().includes(targetBrgy)
+      );
     }
     if (filters.province && filters.province !== "All Provinces") {
       results = results.filter((l) =>
@@ -126,17 +165,17 @@ export const MarketplaceService = {
       results = results.filter((l) => l.weight_kg <= filters.maxWeight!);
     }
     if (filters.query) {
-      const q = filters.query.toLowerCase();
+      const q = sanitizeText(filters.query, 120).toLowerCase();
       results = results.filter(
         (l) =>
           l.title.toLowerCase().includes(q) ||
           l.description.toLowerCase().includes(q) ||
           l.breed.toLowerCase().includes(q) ||
+          (l.barangay && l.barangay.toLowerCase().includes(q)) ||
           l.location.toLowerCase().includes(q)
       );
     }
 
-    // Sorting
     if (filters.sortBy === "price_asc") {
       results.sort((a, b) => a.price - b.price);
     } else if (filters.sortBy === "price_desc") {
@@ -146,7 +185,9 @@ export const MarketplaceService = {
     } else if (filters.sortBy === "popular") {
       results.sort((a, b) => b.views_count - a.views_count);
     } else {
-      results.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      results.sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
     }
 
     return results;
@@ -156,7 +197,6 @@ export const MarketplaceService = {
     const listings = getLocalListings();
     const found = listings.find((l) => l.id === idOrSlug || l.slug === idOrSlug);
     if (found) {
-      // Increment views count locally
       found.views_count += 1;
       saveLocalListings(listings);
       return found;
@@ -164,16 +204,27 @@ export const MarketplaceService = {
     return null;
   },
 
-  async getRelatedListings(currentId: string, breed: string, province: string): Promise<Listing[]> {
+  async getRelatedListings(
+    currentId: string,
+    breed: string,
+    barangay?: string | null
+  ): Promise<Listing[]> {
     const listings = getLocalListings();
-    return listings
-      .filter(
-        (l) =>
-          l.id !== currentId &&
-          (l.breed.toLowerCase() === breed.toLowerCase() ||
-            l.province.toLowerCase() === province.toLowerCase())
-      )
-      .slice(0, 4);
+    const matches = listings.filter(
+      (l) =>
+        l.id !== currentId &&
+        (l.breed.toLowerCase() === breed.toLowerCase() ||
+          (barangay &&
+            l.barangay &&
+            l.barangay.toLowerCase() === barangay.toLowerCase()))
+    );
+    if (matches.length >= 3) {
+      return matches.slice(0, 3);
+    }
+    const others = listings.filter(
+      (l) => l.id !== currentId && !matches.some((m) => m.id === l.id)
+    );
+    return [...matches, ...others].slice(0, 3);
   },
 
   async getMyListings(sellerId = "seller-1"): Promise<Listing[]> {
@@ -181,16 +232,45 @@ export const MarketplaceService = {
     return listings.filter((l) => l.seller_id === sellerId);
   },
 
+  async getSellerProfiles(): Promise<Profile[]> {
+    return getLocalProfiles().filter((p) => p.role === "seller");
+  },
+
+  async toggleSellerVerification(
+    profileId: string,
+    isVerified: boolean
+  ): Promise<boolean> {
+    const profiles = getLocalProfiles();
+    const target = profiles.find((p) => p.id === profileId);
+    if (!target) return false;
+    target.is_verified = isVerified;
+    saveLocalProfiles(profiles);
+    return true;
+  },
+
   async createListing(
     listingData: Omit<Listing, "id" | "created_at" | "views_count">
   ): Promise<Listing> {
     const current = getLocalListings();
+    const profiles = getLocalProfiles();
+    const safeImages = listingData.images.filter((img) => isSafeImageUrl(img));
+
     const newListing: Listing = {
       ...listingData,
+      title: sanitizeText(listingData.title, 160),
+      description: sanitizeText(listingData.description, 3000),
+      vaccine_details: listingData.vaccine_details
+        ? sanitizeText(listingData.vaccine_details, 300)
+        : undefined,
+      images:
+        safeImages.length > 0
+          ? safeImages
+          : ["/images/pigs/landrace-piglets.jpg"],
       id: `listing-${Date.now()}`,
       created_at: new Date().toISOString(),
       views_count: 1,
-      seller: MOCK_PROFILES[0], // Default logged-in seller for demo
+      seller:
+        profiles.find((p) => p.id === listingData.seller_id) || profiles[0],
     };
 
     const updated = [newListing, ...current];
@@ -243,14 +323,16 @@ export const MarketplaceService = {
     senderId = "buyer-1",
     receiverId = "seller-1"
   ): Promise<Message> {
+    const cleanContent = sanitizeText(content, 2000);
+    const profiles = getLocalProfiles();
     const newMessage: Message = {
       id: `msg-${Date.now()}`,
       listing_id: listingId,
       sender_id: senderId,
       receiver_id: receiverId,
-      content,
+      content: cleanContent,
       created_at: new Date().toISOString(),
-      sender: MOCK_PROFILES.find((p) => p.id === senderId) || MOCK_PROFILES[5],
+      sender: profiles.find((p) => p.id === senderId) || profiles[5],
     };
 
     if (typeof window !== "undefined") {
@@ -278,16 +360,23 @@ export const MarketplaceService = {
     return MOCK_REPORTS;
   },
 
-  async submitReport(listingId: string, reason: string, details?: string): Promise<Report> {
+  async submitReport(
+    listingId: string,
+    reason: string,
+    details?: string
+  ): Promise<Report> {
+    const listings = getLocalListings();
+    const profiles = getLocalProfiles();
     const newReport: Report = {
       id: `rep-${Date.now()}`,
       listing_id: listingId,
       reported_by: "buyer-1",
-      reason,
-      details,
+      reason: sanitizeText(reason, 200),
+      details: details ? sanitizeText(details, 1500) : undefined,
       resolved: false,
       created_at: new Date().toISOString(),
-      reporter: MOCK_PROFILES[5],
+      listing: listings.find((l) => l.id === listingId),
+      reporter: profiles[5],
     };
 
     if (typeof window !== "undefined") {

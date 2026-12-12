@@ -1,90 +1,108 @@
 import { Metadata } from "next";
 import { MarketplaceService } from "@/lib/data/marketplace-service";
+import { VILLAREAL_BARANGAYS } from "@/lib/types";
 import { ListingCard } from "@/components/marketplace/ListingCard";
 import Link from "next/link";
 import { MapPin, ChevronRight, Plus, ArrowLeft } from "lucide-react";
 
-interface RegionInfo {
+interface BarangayInfo {
   name: string;
   tagline: string;
   description: string;
 }
 
-const REGIONS_MAP: Record<string, RegionInfo> = {
-  batangas: {
-    name: "Batangas",
-    tagline: "Pusod ng Hog Industry sa Calabarzon",
+const BARANGAYS_MAP: Record<string, BarangayInfo> = {
+  central: {
+    name: "Central (Poblacion)",
+    tagline: "Sentro ng Kalakalan sa Villareal, Samar",
     description:
-      "Tanyag sa mga de-kalidad na Landrace, Large White, at Pietrain cross na biik. Direktang makipag-ugnayan sa mga hog raisers mula Lipa City, Tanauan, San Jose, at Rosario.",
+      "Direktang makipag-ugnayan sa mga hog raiser sa Brgy. Central (Poblacion), Villareal, Samar para sa malulusog na biik at fatteners.",
   },
-  bulacan: {
-    name: "Bulacan",
-    tagline: "Sentro ng Commercial Swine Farms sa Central Luzon",
+  mercado: {
+    name: "Mercado (Poblacion)",
+    tagline: "Malapit sa Pamilihang Bayan ng Villareal",
     description:
-      "Pangunahing pinagkukunan ng ready-to-harvest fatteners at high-yielding gilts sa San Ildefonso, San Miguel, at Santa Maria.",
+      "Bumili ng ready-to-harvest fatteners, pang-lechon, at biik malapit sa Brgy. Mercado (Poblacion), Villareal, Samar.",
   },
-  cebu: {
-    name: "Cebu",
-    tagline: "Kabisera ng Masasarap na Lechon at Native Pigs",
+  guintarcan: {
+    name: "Guintarcan",
+    tagline: "Commercial at Backyard Hog Farms",
     description:
-      "Bumili ng organic native baboy damo, piglets, at fattener para sa okasyon, fiesta, at litsunan sa Cebu City, Talisay, at Carcar.",
+      "Pangunahing pinagkukunan ng fatteners, gilts, at de-kalidad na alagang baboy sa Brgy. Guintarcan, Villareal, Samar.",
   },
-  davao: {
-    name: "Davao del Sur",
-    tagline: "Genetics & Breeder Swine Hub sa Mindanao",
+  "san-andres": {
+    name: "San Andres",
+    tagline: "Native at Free-Range Baboy",
     description:
-      "Nangungunang purebred Duroc boars, semen straws, at F1 gilts para sa mga modernized piggeries sa Calinan at Davao Region.",
+      "Organiko at matibay na native baboy at biik mula sa mga pamilyang nag-aalaga sa Brgy. San Andres, Villareal, Samar.",
   },
-  pampanga: {
-    name: "Pampanga",
-    tagline: "Processed Meat & Culinary Livestock Hub",
+  "santa-rosa": {
+    name: "Santa Rosa",
+    tagline: "Breeder at Stud Genetics Hub",
     description:
-      "Sariwang karne at buhay na baboy para sa tocino, longganisa, at wholesale trading sa San Fernando at Guagua.",
+      "Mga subok na barako, inahin, at magagandang lahi ng baboy sa Brgy. Santa Rosa, Villareal, Samar.",
   },
-  bukidnon: {
-    name: "Bukidnon",
-    tagline: "Highland Free-Range at Native Pig Haven",
+  plaridel: {
+    name: "Plaridel",
+    tagline: "Piglets at Weanlings",
     description:
-      "Malamig na klima para sa malulusog na baboy. Organikong pinalalaki sa Malaybalay at Valencia City.",
+      "Malalakas kumain na biik at Pietrain/Landrace cross weanlings mula sa Brgy. Plaridel, Villareal, Samar.",
   },
-  iloilo: {
-    name: "Iloilo",
-    tagline: "Western Visayas Swine Trading Hub",
+  banquil: {
+    name: "Banquil",
+    tagline: "F1 Gilts at Fatteners",
     description:
-      "Mabilis lumaking biik at commercial swine para sa Iloilo City, Pototan, at Passi City.",
+      "Magagandang palahian at ready-to-market fatteners sa Brgy. Banquil, Villareal, Samar.",
   },
-  bicol: {
-    name: "Camarines Sur",
-    tagline: "Bicol Region Native & Crossbred Livestock",
+  tayud: {
+    name: "Tayud (Poblacion)",
+    tagline: "Poblacion Backyard Hog Raisers",
     description:
-      "Lokal na biik at fatteners mula sa Naga City, Iriga, at Pili.",
+      "Direktang bentahan ng biik at alagang baboy sa Brgy. Tayud (Poblacion), Villareal, Samar.",
   },
 };
+
+function resolveBarangay(slug: string): BarangayInfo {
+  const key = slug.toLowerCase();
+  if (BARANGAYS_MAP[key]) {
+    return BARANGAYS_MAP[key];
+  }
+
+  const normalized = key.replace(/-/g, " ");
+  const matchedOfficial = VILLAREAL_BARANGAYS.find(
+    (b) => b !== "All Barangays" && b.toLowerCase().replace(/[^a-z0-9]+/g, " ").includes(normalized)
+  );
+
+  const displayName =
+    matchedOfficial ||
+    slug
+      .split("-")
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
+
+  return {
+    name: displayName,
+    tagline: "Lokal na Piggery sa Villareal, Samar",
+    description: `Tingnan ang pinakabagong bentahan ng baboy at biik sa Brgy. ${displayName}, Villareal, Samar.`,
+  };
+}
 
 interface PageProps {
   params: { region: string };
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const regKey = params.region.toLowerCase();
-  const reg = REGIONS_MAP[regKey] || {
-    name: params.region.charAt(0).toUpperCase() + params.region.slice(1),
-    tagline: "Lokal na Hog Raising at Piggery",
-    description: `Bumili at magbenta ng baboy at biik sa ${params.region}.`,
-  };
-
-  const title = `Baboy at Biik for Sale sa ${reg.name} - BaboyHub PH`;
-  const description = `Maghanap ng baboy, biik (piglets), fatteners, at breeders for sale sa ${reg.name}. ${reg.description}`;
+  const brgy = resolveBarangay(params.region);
+  const title = `Baboy at Biik for Sale sa Brgy. ${brgy.name}, Villareal, Samar`;
+  const description = `Maghanap ng baboy, biik (piglets), fatteners, at breeders for sale sa Brgy. ${brgy.name}, Villareal, Samar. ${brgy.description}`;
 
   return {
     title,
     description,
     keywords: [
-      `baboy for sale sa ${reg.name}`,
-      `biik for sale ${reg.name}`,
-      `piglets for sale ${reg.name}`,
-      `piggery farms in ${reg.name}`,
-      `lechon baboy ${reg.name}`,
+      `baboy for sale ${brgy.name} villareal samar`,
+      `biik for sale ${brgy.name} villareal`,
+      `piggery villareal samar`,
     ],
     openGraph: {
       title,
@@ -94,16 +112,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function RegionLandingPage({ params }: PageProps) {
-  const regKey = params.region.toLowerCase();
-  const reg = REGIONS_MAP[regKey] || {
-    name: params.region.charAt(0).toUpperCase() + params.region.slice(1),
-    tagline: "Lokal na Piggery at Livestock Feed",
-    description: `Tingnan ang pinakabagong bentahan ng baboy at biik sa ${params.region}.`,
-  };
+export default async function BarangayLandingPage({ params }: PageProps) {
+  const brgy = resolveBarangay(params.region);
 
   const listings = await MarketplaceService.getListings({
-    province: reg.name,
+    barangay: brgy.name,
   });
 
   const totalHeads = listings.reduce((sum, item) => sum + item.quantity, 0);
@@ -118,13 +131,13 @@ export default async function RegionLandingPage({ params }: PageProps) {
       {
         "@type": "ListItem",
         position: 1,
-        name: "Home",
+        name: "Villareal, Samar",
         item: siteUrl,
       },
       {
         "@type": "ListItem",
         position: 2,
-        name: `Baboy for Sale sa ${reg.name}`,
+        name: `Brgy. ${brgy.name}`,
         item: canonicalUrl,
       },
     ],
@@ -144,27 +157,27 @@ export default async function RegionLandingPage({ params }: PageProps) {
           className="text-xs font-medium text-slate-500 flex items-center gap-1.5"
         >
           <Link href="/" className="hover:text-brand-700 transition-colors duration-150">
-            Home
+            Villareal, Samar
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-          <span className="text-slate-900">{reg.name}</span>
+          <span className="text-slate-900">Brgy. {brgy.name}</span>
         </nav>
 
-        {/* Clean Asymmetric Region Header */}
+        {/* Clean Asymmetric Barangay Header */}
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-8 space-y-4">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 border border-brand-200 text-brand-800 text-xs font-semibold">
               <MapPin className="w-3.5 h-3.5 text-brand-700" aria-hidden="true" />
-              <span>Probinsya ng {reg.name}</span>
+              <span>Brgy. {brgy.name}, Villareal, Samar</span>
             </div>
 
             <div className="space-y-2">
               <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-[-0.025em] text-slate-900 leading-tight">
-                Baboy at Biik for Sale sa{" "}
-                <span className="text-brand-700">{reg.name}</span>
+                Baboy at Biik sa{" "}
+                <span className="text-brand-700">Brgy. {brgy.name}</span>
               </h1>
               <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
-                {reg.description}
+                {brgy.description}
               </p>
             </div>
 
@@ -174,14 +187,14 @@ export default async function RegionLandingPage({ params }: PageProps) {
                 className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm transition-colors duration-150"
               >
                 <Plus className="w-4 h-4" />
-                <span>Mag-post ng Baboy sa {reg.name}</span>
+                <span>Mag-post sa Brgy. {brgy.name}</span>
               </Link>
               <Link
                 href="/"
                 className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm border border-slate-300 transition-colors duration-150"
               >
                 <ArrowLeft className="w-4 h-4" />
-                <span>Ibang Probinsya</span>
+                <span>Lahat ng Barangay</span>
               </Link>
             </div>
           </div>
@@ -201,10 +214,10 @@ export default async function RegionLandingPage({ params }: PageProps) {
             </div>
             <div className="col-span-2 bg-[#FAFAFA] border border-slate-200 rounded-xl p-4">
               <span className="text-xs font-semibold text-slate-900 block">
-                {reg.tagline}
+                {brgy.tagline}
               </span>
               <span className="text-xs text-slate-500 block mt-0.5">
-                Direktang ugnayan sa mga farm owner
+                Villareal, Samar &middot; Direktang ugnayan sa raiser
               </span>
             </div>
           </div>
@@ -215,10 +228,10 @@ export default async function RegionLandingPage({ params }: PageProps) {
           <div className="flex items-end justify-between border-b border-slate-200 pb-4">
             <div>
               <h2 className="text-xl font-bold text-slate-900 tracking-[-0.02em] tabular-nums">
-                Mga Post sa {reg.name} ({listings.length})
+                Mga Post sa Brgy. {brgy.name} ({listings.length})
               </h2>
               <p className="text-sm text-slate-500 mt-0.5">
-                Direktang makipag-ugnayan sa mga lokal na hog raiser
+                Direktang makipag-ugnayan sa mga lokal na hog raiser sa Villareal, Samar
               </p>
             </div>
           </div>
@@ -236,10 +249,10 @@ export default async function RegionLandingPage({ params }: PageProps) {
               </div>
               <div className="space-y-1.5">
                 <h3 className="text-base font-bold text-slate-900">
-                  Wala pang post sa {reg.name}
+                  Wala pang post sa Brgy. {brgy.name}
                 </h3>
                 <p className="text-sm text-slate-500 leading-relaxed">
-                  May babuyan ka ba sa {reg.name}? Maging unang mag-post ng iyong mga biik o baboy nang libre.
+                  May babuyan ka ba sa Brgy. {brgy.name}, Villareal, Samar? Maging unang mag-post nang libre.
                 </p>
               </div>
               <Link

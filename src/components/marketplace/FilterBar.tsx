@@ -1,6 +1,7 @@
 "use client";
 
-import { MAJOR_PROVINCES, SearchFilters } from "@/lib/types";
+import { useState } from "react";
+import { POPULAR_BREEDS, VILLAREAL_BARANGAYS, SearchFilters } from "@/lib/types";
 import {
   ChevronDown,
   RotateCcw,
@@ -10,6 +11,7 @@ import {
   Scale,
   Award,
   ArrowUpDown,
+  SlidersHorizontal,
 } from "lucide-react";
 
 interface FilterBarProps {
@@ -26,6 +28,9 @@ const SIMPLE_CATEGORIES = [
 ];
 
 export function FilterBar({ filters, onFilterChange, totalResults }: FilterBarProps) {
+  const [showAdvanced, setShowAdvanced] = useState(
+    Boolean(filters.breed || filters.maxPrice)
+  );
   const currentCategory = filters.category || "all";
 
   const handleCategorySelect = (categoryId: string) => {
@@ -35,10 +40,25 @@ export function FilterBar({ filters, onFilterChange, totalResults }: FilterBarPr
     });
   };
 
-  const handleProvinceSelect = (province: string) => {
+  const handleBarangaySelect = (barangay: string) => {
     onFilterChange({
       ...filters,
-      province: province === "All Provinces" ? undefined : province,
+      barangay: barangay === "All Barangays" ? undefined : barangay,
+    });
+  };
+
+  const handleBreedSelect = (breed: string) => {
+    onFilterChange({
+      ...filters,
+      breed: breed === "All Breeds" ? undefined : breed,
+    });
+  };
+
+  const handleMaxPriceChange = (raw: string) => {
+    const val = Number(raw);
+    onFilterChange({
+      ...filters,
+      maxPrice: raw && Number.isFinite(val) && val > 0 ? val : undefined,
     });
   };
 
@@ -55,7 +75,9 @@ export function FilterBar({ filters, onFilterChange, totalResults }: FilterBarPr
 
   const hasFilter = Boolean(
     filters.category ||
-      (filters.province && filters.province !== "All Provinces") ||
+      (filters.barangay && filters.barangay !== "All Barangays") ||
+      (filters.breed && filters.breed !== "All Breeds") ||
+      filters.maxPrice ||
       filters.query ||
       (filters.sortBy && filters.sortBy !== "newest")
   );
@@ -66,7 +88,7 @@ export function FilterBar({ filters, onFilterChange, totalResults }: FilterBarPr
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Uri ng Baboy
+            Uri ng Baboy sa Villareal, Samar
           </span>
           <span className="text-xs font-medium text-slate-500 tabular-nums">
             <strong className="font-semibold text-slate-900">{totalResults}</strong>{" "}
@@ -117,25 +139,25 @@ export function FilterBar({ filters, onFilterChange, totalResults }: FilterBarPr
         </div>
       </div>
 
-      {/* Location, Sort & Reset Controls */}
+      {/* Barangay Picker, Sort & Advanced Toggle */}
       <div className="pt-4 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
-          {/* Province Picker */}
+          {/* Barangay Picker */}
           <div className="relative flex-1 sm:max-w-xs">
             <MapPin
               className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <select
-              value={filters.province || "All Provinces"}
-              onChange={(e) => handleProvinceSelect(e.target.value)}
-              aria-label="Pumili ng Probinsya"
+              value={filters.barangay || "All Barangays"}
+              onChange={(e) => handleBarangaySelect(e.target.value)}
+              aria-label="Pumili ng Barangay sa Villareal, Samar"
               className="w-full h-11 appearance-none text-sm font-medium bg-[#FAFAFA] hover:bg-slate-100/70 border border-slate-200 rounded-lg pl-10 pr-9 text-slate-800 focus:bg-white focus:border-brand-700 focus:ring-0 transition-colors duration-150 cursor-pointer"
             >
-              <option value="All Provinces">Lahat ng Probinsya</option>
-              {MAJOR_PROVINCES.filter((p) => p !== "All Provinces").map((p) => (
-                <option key={p} value={p}>
-                  {p}
+              <option value="All Barangays">Lahat ng Barangay (Villareal, Samar)</option>
+              {VILLAREAL_BARANGAYS.filter((b) => b !== "All Barangays").map((b) => (
+                <option key={b} value={b}>
+                  Brgy. {b}
                 </option>
               ))}
             </select>
@@ -169,25 +191,83 @@ export function FilterBar({ filters, onFilterChange, totalResults }: FilterBarPr
           </div>
         </div>
 
-        {/* Active Query Badge / Reset */}
-        {hasFilter && (
-          <div className="flex items-center justify-between sm:justify-end gap-2">
-            {filters.query && (
-              <span className="text-xs font-medium text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-1.5 rounded-md truncate max-w-[180px]">
-                Hanap: &ldquo;{filters.query}&rdquo;
-              </span>
-            )}
+        <div className="flex items-center justify-between sm:justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((prev) => !prev)}
+            aria-expanded={showAdvanced}
+            className={`min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 rounded-lg text-xs font-semibold border transition-colors duration-150 ${
+              showAdvanced || filters.breed || filters.maxPrice
+                ? "bg-brand-50 text-brand-800 border-brand-200"
+                : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Lahi &amp; Budget</span>
+          </button>
+
+          {hasFilter && (
             <button
               type="button"
               onClick={handleReset}
               className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 rounded-lg bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 text-xs font-semibold border border-slate-200 transition-colors duration-150 shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>I-clear ang filter</span>
+              <span>I-clear</span>
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
+
+      {/* Collapsible Breed & Budget Row */}
+      {showAdvanced && (
+        <div className="pt-4 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <label htmlFor="filter-breed" className="block text-xs font-semibold text-slate-600">
+              Lahi (Breed)
+            </label>
+            <div className="relative">
+              <select
+                id="filter-breed"
+                value={filters.breed || "All Breeds"}
+                onChange={(e) => handleBreedSelect(e.target.value)}
+                className="w-full h-11 appearance-none text-sm font-medium bg-[#FAFAFA] hover:bg-slate-100/70 border border-slate-200 rounded-lg px-3.5 pr-9 text-slate-800 focus:bg-white focus:border-brand-700 focus:ring-0"
+              >
+                {POPULAR_BREEDS.map((b) => (
+                  <option key={b} value={b}>
+                    {b === "All Breeds" ? "Lahat ng Lahi" : b}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label htmlFor="filter-max-price" className="block text-xs font-semibold text-slate-600">
+              Maximum na Budget bawat Ulo (PHP)
+            </label>
+            <div className="relative">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm font-semibold">
+                &#8369;
+              </span>
+              <input
+                id="filter-max-price"
+                type="number"
+                min={500}
+                step={500}
+                value={filters.maxPrice || ""}
+                onChange={(e) => handleMaxPriceChange(e.target.value)}
+                placeholder="Hal. 5000"
+                className="w-full h-11 pl-8 pr-3.5 text-sm font-medium bg-[#FAFAFA] focus:bg-white border border-slate-200 rounded-lg focus:border-brand-700 focus:ring-0 text-slate-900 tabular-nums"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,20 +2,34 @@
 
 import { useEffect, useState } from "react";
 import { MarketplaceService } from "@/lib/data/marketplace-service";
-import { Listing, Report } from "@/lib/types";
-import { ShieldAlert, CheckCircle2, Trash2 } from "lucide-react";
+import { Listing, Profile, Report } from "@/lib/types";
+import { RouteGuard } from "@/components/auth/RouteGuard";
+import {
+  ShieldAlert,
+  CheckCircle2,
+  Trash2,
+  ShieldCheck,
+  UserCheck,
+  UserX,
+} from "lucide-react";
 
-export default function AdminDashboardPage() {
+function AdminConsoleContent() {
   const [reports, setReports] = useState<Report[]>([]);
   const [listings, setListings] = useState<Listing[]>([]);
+  const [sellers, setSellers] = useState<Profile[]>([]);
+  const [reportFilter, setReportFilter] = useState<"all" | "pending" | "resolved">("all");
   const [loading, setLoading] = useState(true);
 
   const loadData = async () => {
     setLoading(true);
-    const repList = await MarketplaceService.getReports();
-    const list = await MarketplaceService.getListings();
+    const [repList, list, sellerList] = await Promise.all([
+      MarketplaceService.getReports(),
+      MarketplaceService.getListings(),
+      MarketplaceService.getSellerProfiles(),
+    ]);
     setReports(repList);
     setListings(list);
+    setSellers(sellerList);
     setLoading(false);
   };
 
@@ -35,8 +49,20 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleToggleVerify = async (profileId: string, nextState: boolean) => {
+    await MarketplaceService.toggleSellerVerification(profileId, nextState);
+    loadData();
+  };
+
   const resolvedCount = reports.filter((r) => r.resolved).length;
   const pendingCount = reports.filter((r) => !r.resolved).length;
+  const verifiedSellersCount = sellers.filter((s) => s.is_verified).length;
+
+  const filteredReports = reports.filter((r) => {
+    if (reportFilter === "pending") return !r.resolved;
+    if (reportFilter === "resolved") return r.resolved;
+    return true;
+  });
 
   return (
     <div className="min-h-screen bg-[#FAFAFA] py-6 sm:py-10">
@@ -49,17 +75,17 @@ export default function AdminDashboardPage() {
             </div>
             <div>
               <h1 className="font-display text-xl sm:text-2xl font-bold text-white tracking-[-0.02em]">
-                Moderation &amp; Admin Console
+                Villareal Moderation &amp; Admin Console
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-                Pangangasiwa sa mga iniulat na ad, biosecurity compliance, at verifications.
+                Pangangasiwa sa mga ulat, biosecurity compliance, at seller verifications sa Villareal, Samar.
               </p>
             </div>
           </div>
 
           <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold shrink-0">
             <span className="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true" />
-            System Operational
+            Admin Protected
           </span>
         </section>
 
@@ -76,10 +102,11 @@ export default function AdminDashboardPage() {
 
           <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 space-y-1.5">
             <span className="text-xs font-medium text-slate-500 block">
-              Kabuuang Ulat
+              Verified Raisers
             </span>
-            <span className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums block">
-              {reports.length}
+            <span className="font-display text-2xl sm:text-3xl font-bold text-brand-700 tabular-nums block">
+              {verifiedSellersCount}
+              <span className="text-sm font-medium text-slate-400">/{sellers.length}</span>
             </span>
           </div>
 
@@ -87,7 +114,7 @@ export default function AdminDashboardPage() {
             <span className="text-xs font-medium text-slate-500 block">
               Naresolbang Ulat
             </span>
-            <span className="font-display text-2xl sm:text-3xl font-bold text-brand-700 tabular-nums block">
+            <span className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums block">
               {resolvedCount}
             </span>
           </div>
@@ -104,7 +131,7 @@ export default function AdminDashboardPage() {
 
         {/* Reported Content Queue */}
         <section className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="p-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-bold text-slate-900">
                 Ulat ng Komunidad (Reported Listings)
@@ -113,9 +140,23 @@ export default function AdminDashboardPage() {
                 Suriin ang mga reklamo ukol sa maling presyo, scam, o biosecurity.
               </p>
             </div>
-            <span className="text-xs font-semibold text-slate-500 tabular-nums">
-              {pendingCount} naghihintay ng aksyon
-            </span>
+
+            <div className="inline-flex items-center bg-[#FAFAFA] border border-slate-200 p-1 rounded-lg gap-1 self-start sm:self-auto">
+              {(["all", "pending", "resolved"] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setReportFilter(tab)}
+                  className={`min-h-[36px] px-3 text-xs font-semibold rounded-md capitalize transition-colors duration-150 ${
+                    reportFilter === tab
+                      ? "bg-slate-900 text-white"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  {tab === "all" ? "Lahat" : tab === "pending" ? "Pending" : "Resolved"}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="divide-y divide-slate-200">
@@ -123,18 +164,18 @@ export default function AdminDashboardPage() {
               <div className="p-10 text-center text-sm text-slate-500">
                 Sinusuri ang moderation queue...
               </div>
-            ) : reports.length === 0 ? (
+            ) : filteredReports.length === 0 ? (
               <div className="p-10 text-center space-y-2">
                 <CheckCircle2 className="w-8 h-8 text-brand-600 mx-auto" />
                 <p className="text-sm font-semibold text-slate-900">
-                  Walang aktibong report
+                  Walang ulat sa kategoryang ito
                 </p>
                 <p className="text-xs text-slate-500">
                   Malinis ang queue sa kasalukuyan.
                 </p>
               </div>
             ) : (
-              reports.map((rep) => (
+              filteredReports.map((rep) => (
                 <div
                   key={rep.id}
                   className="p-5 sm:p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 hover:bg-[#FAFAFA] transition-colors duration-150"
@@ -200,7 +241,79 @@ export default function AdminDashboardPage() {
             )}
           </div>
         </section>
+
+        {/* Seller Verification Management */}
+        <section className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div className="p-6 border-b border-slate-200">
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-brand-700" aria-hidden="true" />
+              <span>Seller Verification Directory (Villareal, Samar)</span>
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              I-verify lamang ang mga lehitimong hog raiser matapos masuri ang kanilang barangay at kulungan.
+            </p>
+          </div>
+
+          <div className="divide-y divide-slate-200">
+            {sellers.map((seller) => (
+              <div
+                key={seller.id}
+                className="p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-[#FAFAFA] transition-colors duration-150"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-bold text-slate-900">
+                      {seller.full_name}
+                    </span>
+                    <span
+                      className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${
+                        seller.is_verified
+                          ? "bg-brand-50 text-brand-800 border-brand-200"
+                          : "bg-slate-100 text-slate-600 border-slate-200"
+                      }`}
+                    >
+                      {seller.is_verified ? "Verified" : "Unverified"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600">
+                    {seller.farm_name || "Backyard Farm"} &middot; {seller.location}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleToggleVerify(seller.id, !seller.is_verified)}
+                  className={`min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold border transition-colors duration-150 w-full sm:w-auto ${
+                    seller.is_verified
+                      ? "bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 border-slate-300 hover:border-rose-200"
+                      : "bg-brand-700 hover:bg-brand-800 text-white border-brand-700"
+                  }`}
+                >
+                  {seller.is_verified ? (
+                    <>
+                      <UserX className="w-4 h-4" />
+                      <span>Alisin ang Verification</span>
+                    </>
+                  ) : (
+                    <>
+                      <UserCheck className="w-4 h-4" />
+                      <span>I-verify ang Seller</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
+  );
+}
+
+export default function AdminDashboardPage() {
+  return (
+    <RouteGuard allowedRoles={["admin"]}>
+      <AdminConsoleContent />
+    </RouteGuard>
   );
 }

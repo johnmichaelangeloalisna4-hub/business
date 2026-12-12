@@ -4,13 +4,21 @@ import { useEffect, useState } from "react";
 import { Message } from "@/lib/types";
 import { MarketplaceService } from "@/lib/data/marketplace-service";
 import { timeAgo } from "@/lib/utils";
-import { Send, ArrowLeft, PhoneCall } from "lucide-react";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { RouteGuard } from "@/components/auth/RouteGuard";
+import { checkActionCooldown, sanitizeText } from "@/lib/security";
+import { Send, ArrowLeft, PhoneCall, ShieldCheck, AlertCircle } from "lucide-react";
 import Link from "next/link";
 
-export default function MessagesPage() {
+function MessagesContent() {
+  const { user } = useAuth();
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState("");
   const [sending, setSending] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const activeSenderId = user?.id || "seller-1";
+  const activeReceiverId = activeSenderId === "seller-1" ? "buyer-1" : "seller-1";
 
   const loadMessages = async () => {
     const list = await MarketplaceService.getMessages();
@@ -23,20 +31,30 @@ export default function MessagesPage() {
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim()) return;
+    setErrorMsg(null);
+
+    const cleaned = sanitizeText(inputText, 2000);
+    if (!cleaned) return;
+
+    const waitSeconds = checkActionCooldown("chat_message", 2000);
+    if (waitSeconds > 0) {
+      setErrorMsg(`Maghintay ng ${waitSeconds}s bago magpadala ulit.`);
+      return;
+    }
 
     setSending(true);
     try {
       await MarketplaceService.sendMessage(
         "b001",
-        inputText.trim(),
-        "seller-1",
-        "buyer-1"
+        cleaned,
+        activeSenderId,
+        activeReceiverId
       );
       setInputText("");
       await loadMessages();
     } catch (err) {
       console.error(err);
+      setErrorMsg("Hindi naipadala ang mensahe. Subukan muli.");
     } finally {
       setSending(false);
     }
@@ -45,23 +63,37 @@ export default function MessagesPage() {
   return (
     <div className="min-h-screen bg-[#FAFAFA] py-6 sm:py-10">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-4">
-        {/* Top Utility Row */}
         <div className="flex items-center justify-between gap-4">
           <Link
-            href="/dashboard"
+            href={user?.role === "buyer" ? "/" : "/dashboard"}
             className="min-h-[44px] inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors duration-150"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Bumalik sa Dashboard</span>
+            <span>{user?.role === "buyer" ? "Bumalik sa Home" : "Bumalik sa Dashboard"}</span>
           </Link>
           <span className="text-xs font-medium text-slate-500">
-            Direktang Mensahe
+            Direktang Mensahe &middot; Villareal, Samar
           </span>
         </div>
 
+        {/* Anti-Scam Strip inside Chat */}
+        <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-start sm:items-center justify-between gap-3 text-xs text-amber-950">
+          <div className="flex items-start sm:items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0 mt-0.5 sm:mt-0" />
+            <span>
+              <strong>Paalala sa Kaligtasan:</strong> Huwag magpadala ng online downpayment bago makita nang personal ang baboy sa kulungan.
+            </span>
+          </div>
+          <Link
+            href="/safety"
+            className="font-semibold text-amber-900 underline underline-offset-2 shrink-0"
+          >
+            Gabay
+          </Link>
+        </div>
+
         {/* Conversation Surface */}
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col h-[calc(100vh-13rem)] min-h-[520px] max-h-[720px]">
-          {/* Thread Header */}
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col h-[calc(100vh-16rem)] min-h-[480px] max-h-[700px]">
           <div className="px-5 py-4 bg-white border-b border-slate-200 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center font-bold text-slate-800 shrink-0">
@@ -74,7 +106,7 @@ export default function MessagesPage() {
                 <p className="text-xs text-slate-500 truncate">
                   Inquiry ukol sa{" "}
                   <span className="font-medium text-slate-700">
-                    Landrace Piglets (Lipa City)
+                    Landrace Piglets (Brgy. Central, Villareal)
                   </span>
                 </p>
               </div>
@@ -89,10 +121,9 @@ export default function MessagesPage() {
             </a>
           </div>
 
-          {/* Message Stream */}
           <div className="flex-1 p-5 sm:p-6 overflow-y-auto space-y-4 bg-[#FAFAFA]">
             {messages.map((m) => {
-              const isMe = m.sender_id === "seller-1";
+              const isMe = m.sender_id === activeSenderId;
               return (
                 <div
                   key={m.id}
@@ -110,9 +141,9 @@ export default function MessagesPage() {
                         isMe ? "text-emerald-100" : "text-slate-500"
                       }`}
                     >
-                      {isMe ? "Ako (Mang Cardo)" : m.sender?.full_name || "Buyer"}
+                      {isMe ? `Ako (${user?.full_name || "User"})` : m.sender?.full_name || "Buyer"}
                     </p>
-                    <p>{m.content}</p>
+                    <p className="break-words">{m.content}</p>
                   </div>
                   <span className="text-[11px] text-slate-400 mt-1 px-1 tabular-nums">
                     {timeAgo(m.created_at)}
@@ -122,30 +153,46 @@ export default function MessagesPage() {
             })}
           </div>
 
-          {/* Composer */}
           <form
             onSubmit={handleSend}
-            className="p-4 bg-white border-t border-slate-200 flex items-center gap-2.5"
+            className="p-4 bg-white border-t border-slate-200 space-y-2"
           >
-            <input
-              type="text"
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              placeholder="I-type ang iyong tugon sa buyer..."
-              aria-label="Mensahe"
-              className="flex-1 h-11 text-sm px-4 bg-[#FAFAFA] focus:bg-white border border-slate-200 rounded-lg focus:border-brand-700 focus:ring-0 text-slate-900 placeholder:text-slate-400 transition-colors duration-150"
-            />
-            <button
-              type="submit"
-              disabled={sending || !inputText.trim()}
-              className="min-h-[44px] px-5 bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm rounded-lg inline-flex items-center justify-center gap-2 transition-colors duration-150 disabled:opacity-50 shrink-0"
-            >
-              <Send className="w-4 h-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Ipadala</span>
-            </button>
+            {errorMsg && (
+              <p className="text-xs text-rose-700 flex items-center gap-1.5 font-medium">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>{errorMsg}</span>
+              </p>
+            )}
+            <div className="flex items-center gap-2.5">
+              <input
+                type="text"
+                maxLength={2000}
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                placeholder="I-type ang iyong tugon..."
+                aria-label="Mensahe"
+                className="flex-1 h-11 text-sm px-4 bg-[#FAFAFA] focus:bg-white border border-slate-200 rounded-lg focus:border-brand-700 focus:ring-0 text-slate-900 placeholder:text-slate-400 transition-colors duration-150"
+              />
+              <button
+                type="submit"
+                disabled={sending || !inputText.trim()}
+                className="min-h-[44px] px-5 bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm rounded-lg inline-flex items-center justify-center gap-2 transition-colors duration-150 disabled:opacity-50 shrink-0"
+              >
+                <Send className="w-4 h-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Ipadala</span>
+              </button>
+            </div>
           </form>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function MessagesPage() {
+  return (
+    <RouteGuard allowedRoles={["buyer", "seller", "admin"]}>
+      <MessagesContent />
+    </RouteGuard>
   );
 }

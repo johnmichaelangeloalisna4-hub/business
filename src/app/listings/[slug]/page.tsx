@@ -48,10 +48,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title,
     description,
     keywords: [
-      `${listing.breed} for sale`,
-      `pig for sale ${listing.city}`,
-      `baboy for sale ${listing.province}`,
-      `${listing.category} price philippines`,
+      `${listing.breed} for sale villareal samar`,
+      `pig for sale ${listing.barangay || "villareal"}`,
+      `baboy for sale villareal samar`,
+      `${listing.category} price samar`,
       listing.location,
     ],
     openGraph: {
@@ -84,6 +84,11 @@ export default async function ListingDetailPage({ params }: PageProps) {
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://baboyhub.ph";
   const canonicalUrl = `${siteUrl}/listings/${listing.slug}`;
+  const barangaySlug = (listing.barangay || "central")
+    .toLowerCase()
+    .replace(/\s*\(.*?\)\s*/g, "")
+    .trim()
+    .replace(/\s+/g, "-");
 
   const productJsonLd = {
     "@context": "https://schema.org/",
@@ -106,7 +111,7 @@ export default async function ListingDetailPage({ params }: PageProps) {
           : "https://schema.org/SoldOut",
       seller: {
         "@type": "Person",
-        name: listing.seller?.full_name || "BaboyHub Verified Raiser",
+        name: listing.seller?.full_name || "BaboyHub Villareal Verified Raiser",
       },
     },
   };
@@ -118,14 +123,14 @@ export default async function ListingDetailPage({ params }: PageProps) {
       {
         "@type": "ListItem",
         position: 1,
-        name: "Home",
+        name: "Villareal, Samar",
         item: siteUrl,
       },
       {
         "@type": "ListItem",
         position: 2,
-        name: `Baboy sa ${listing.province}`,
-        item: `${siteUrl}/pigs-for-sale/${listing.province.toLowerCase().replace(/\s+/g, "-")}`,
+        name: listing.barangay ? `Brgy. ${listing.barangay}` : "Villareal, Samar",
+        item: `${siteUrl}/pigs-for-sale/${barangaySlug}`,
       },
       {
         "@type": "ListItem",
@@ -161,14 +166,14 @@ export default async function ListingDetailPage({ params }: PageProps) {
           className="mb-6 text-xs font-medium text-slate-500 flex items-center gap-1.5 flex-wrap"
         >
           <Link href="/" className="hover:text-brand-700 transition-colors duration-150">
-            Home
+            Villareal, Samar
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
           <Link
-            href={`/pigs-for-sale/${listing.province.toLowerCase().replace(/\s+/g, "-")}`}
+            href={`/pigs-for-sale/${barangaySlug}`}
             className="hover:text-brand-700 transition-colors duration-150"
           >
-            {listing.province}
+            {listing.barangay ? `Brgy. ${listing.barangay}` : "Villareal"}
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
           <span className="text-slate-900 truncate max-w-xs sm:max-w-md">{listing.title}</span>
@@ -224,9 +229,9 @@ export default async function ListingDetailPage({ params }: PageProps) {
                   </dd>
                 </div>
                 <div className="bg-[#FAFAFA] p-3.5 rounded-xl border border-slate-200">
-                  <dt className="text-xs text-slate-500">Lokasyon</dt>
+                  <dt className="text-xs text-slate-500">Barangay</dt>
                   <dd className="font-semibold text-slate-900 text-sm truncate mt-1">
-                    {listing.city}
+                    {listing.barangay || "Villareal"}
                   </dd>
                 </div>
               </dl>
@@ -267,8 +272,8 @@ export default async function ListingDetailPage({ params }: PageProps) {
                   <span>Lokasyon ng Kulungan</span>
                 </h2>
                 <p className="text-sm text-slate-600">
-                  {listing.barangay ? `${listing.barangay}, ` : ""}
-                  {listing.city}, {listing.province}
+                  {listing.barangay ? `Brgy. ${listing.barangay}, ` : ""}
+                  Villareal, Samar
                 </p>
               </div>
 
@@ -279,7 +284,7 @@ export default async function ListingDetailPage({ params }: PageProps) {
                 <div className="space-y-1">
                   <p className="text-sm font-semibold text-slate-900">{listing.location}</p>
                   <p className="text-xs text-slate-500 leading-relaxed">
-                    Pangkalahatang lokasyon lamang ang nakalathala para sa biosecurity ng babuyan. Direktang tawagan ang nagbebenta para sa eksaktong direksyon at schedule ng pagbisita.
+                    Barangay lamang ang nakalathala para sa biosecurity ng kulungan. Direktang tawagan ang nagbebenta para sa eksaktong lokasyon sa Villareal, Samar.
                   </p>
                 </div>
               </div>
@@ -289,7 +294,6 @@ export default async function ListingDetailPage({ params }: PageProps) {
           {/* Right Column: Sticky Purchase & Seller Card (5 cols) */}
           <aside className="lg:col-span-5">
             <div className="lg:sticky lg:top-24 bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 space-y-6">
-              {/* Price Block */}
               <div className="space-y-2 pb-5 border-b border-slate-200">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -318,7 +322,6 @@ export default async function ListingDetailPage({ params }: PageProps) {
                 </h1>
               </div>
 
-              {/* Action Hierarchy */}
               <div className="space-y-2.5">
                 <ContactModalTrigger listing={listing} />
 
@@ -335,7 +338,6 @@ export default async function ListingDetailPage({ params }: PageProps) {
                 </div>
               </div>
 
-              {/* Seller Profile Card */}
               <div className="pt-5 border-t border-slate-200 space-y-3">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                   Tungkol sa Nagbebenta
@@ -376,21 +378,19 @@ export default async function ListingDetailPage({ params }: PageProps) {
                 </div>
               </div>
 
-              {/* Buyer Biosecurity Notice */}
               <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 space-y-1">
                 <p className="font-semibold flex items-center gap-1.5 text-amber-950">
                   <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />
                   <span>Paalala sa Pagbili (Biosecurity)</span>
                 </p>
                 <p className="leading-relaxed text-amber-900/90">
-                  Laging suriin nang personal ang baboy bago magbayad. Humingi ng kopya ng Local Government / City Vet permit bago i-transport sa ibang bayan.
+                  Laging suriin nang personal ang baboy bago magbayad. Humingi ng kopya ng Municipal Agriculture / Vet permit ng Villareal kung ilalabas ng barangay.
                 </p>
               </div>
             </div>
           </aside>
         </div>
 
-        {/* Related Listings */}
         <Suspense
           fallback={
             <div className="mt-14 pt-10 border-t border-slate-200 space-y-6">
@@ -402,7 +402,7 @@ export default async function ListingDetailPage({ params }: PageProps) {
           <RelatedListingsSection
             currentId={listing.id}
             breed={listing.breed}
-            province={listing.province}
+            barangay={listing.barangay}
           />
         </Suspense>
       </div>
@@ -413,16 +413,16 @@ export default async function ListingDetailPage({ params }: PageProps) {
 async function RelatedListingsSection({
   currentId,
   breed,
-  province,
+  barangay,
 }: {
   currentId: string;
   breed: string;
-  province: string;
+  barangay?: string | null;
 }) {
   const relatedListings = await MarketplaceService.getRelatedListings(
     currentId,
     breed,
-    province
+    barangay
   );
 
   if (relatedListings.length === 0) {
@@ -434,14 +434,14 @@ async function RelatedListingsSection({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-slate-900 tracking-[-0.02em]">
-            Iba pang baboy sa {province} o lahing {breed}
+            Iba pang baboy sa Villareal, Samar
           </h2>
           <p className="text-sm text-slate-500 mt-0.5">
-            Mga kaugnay na post mula sa mga lokal na hog raiser
+            Kaugnay na lahing {breed} o malapit sa {barangay ? `Brgy. ${barangay}` : "Villareal"}
           </p>
         </div>
         <Link
-          href={`/?province=${encodeURIComponent(province)}`}
+          href="/"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:text-brand-800 transition-colors duration-150"
         >
           <span>Tingnan lahat</span>

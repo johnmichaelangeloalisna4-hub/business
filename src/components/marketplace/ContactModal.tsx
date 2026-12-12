@@ -1,9 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Listing } from "@/lib/types";
 import { MarketplaceService } from "@/lib/data/marketplace-service";
 import { formatCurrency } from "@/lib/utils";
+import { useAuth } from "@/components/auth/AuthProvider";
+import {
+  checkActionCooldown,
+  maskPhoneNumber,
+  sanitizePhoneForHref,
+  sanitizeText,
+} from "@/lib/security";
 import {
   X,
   Phone,
@@ -12,6 +20,8 @@ import {
   CheckCircle2,
   ShieldCheck,
   MapPin,
+  Eye,
+  AlertCircle,
 } from "lucide-react";
 
 interface ContactModalProps {
@@ -20,10 +30,12 @@ interface ContactModalProps {
 }
 
 export function ContactModal({ listing, onClose }: ContactModalProps) {
+  const { user } = useAuth();
   const seller = listing.seller;
   const phoneNumber = seller?.phone || "0917 842 1928";
-  const cleanPhone = phoneNumber.replace(/[^0-9]/g, "");
+  const cleanPhone = sanitizePhoneForHref(phoneNumber);
 
+  const [phoneRevealed, setPhoneRevealed] = useState(false);
   const [messageText, setMessageText] = useState(
     `Magandang araw po ${seller?.full_name || ""}! Interesado po kami sa inyong baboy na "${listing.title}" (${formatCurrency(
       listing.price
@@ -31,17 +43,37 @@ export function ContactModal({ listing, onClose }: ContactModalProps) {
   );
   const [isSending, setIsSending] = useState(false);
   const [sentSuccess, setSentSuccess] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!messageText.trim()) return;
+    setErrorMsg(null);
+    const cleaned = sanitizeText(messageText, 1000);
+    if (cleaned.length < 3) {
+      setErrorMsg("Mag-type ng maikling mensahe bago ipadala.");
+      return;
+    }
+
+    const waitSeconds = checkActionCooldown("send_message", 5000);
+    if (waitSeconds > 0) {
+      setErrorMsg(`Maghintay ng ${waitSeconds}s bago magpadala ulit ng mensahe.`);
+      return;
+    }
 
     setIsSending(true);
     try {
       await MarketplaceService.sendMessage(
         listing.id,
-        messageText,
-        "buyer-1",
+        cleaned,
+        user?.id || "buyer-1",
         listing.seller_id
       );
       setSentSuccess(true);
@@ -50,6 +82,7 @@ export function ContactModal({ listing, onClose }: ContactModalProps) {
       }, 1800);
     } catch (err) {
       console.error(err);
+      setErrorMsg("Hindi naipadala ang mensahe. Pakisubukan muli.");
     } finally {
       setIsSending(false);
     }
@@ -60,9 +93,13 @@ export function ContactModal({ listing, onClose }: ContactModalProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="contact-modal-title"
+      onClick={onClose}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50"
     >
-      <div className="bg-white w-full max-w-md rounded-2xl border border-slate-200 overflow-hidden relative max-h-[90vh] flex flex-col">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white w-full max-w-md rounded-2xl border border-slate-200 overflow-hidden relative max-h-[90vh] flex flex-col"
+      >
         {/* Clean Light Header */}
         <div className="px-6 py-5 border-b border-slate-200 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -87,11 +124,15 @@ export function ContactModal({ listing, onClose }: ContactModalProps) {
                   {seller?.full_name || "Hog Raiser"}
                 </h3>
                 {seller?.is_verified && (
-                  <CheckCircle2 className="w-4 h-4 text-brand-600 shrink-0" />
+                  <CheckCircle2
+                    className="w-4 h-4 text-brand-600 shrink-0"
+                    aria-label="Verified Raiser"
+                  />
                 )}
               </div>
               <p className="text-xs text-slate-500 truncate">
-                {seller?.farm_name || "Lokal na Babuyan"} &middot; {listing.city}
+                {seller?.farm_name || "Lokal na Babuyan"} &middot;{" "}
+                {listing.barangay ? `Brgy. ${listing.barangay}, Villareal` : listing.location}
               </p>
             </div>
           </div>
@@ -126,29 +167,42 @@ export function ContactModal({ listing, onClose }: ContactModalProps) {
             </div>
           </div>
 
-          {/* Direct Call & SMS Actions */}
+          {/* Privacy-Protected Phone Number Reveal + Call & SMS */}
           <div className="space-y-2.5">
-            <a
-              href={`tel:${cleanPhone}`}
-              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm transition-colors duration-150 tabular-nums"
-            >
-              <Phone className="w-4 h-4 shrink-0" />
-              <span>
-                Tawagan si {seller?.full_name?.split(" ")[0] || "Seller"} ({phoneNumber})
-              </span>
-            </a>
+            {!phoneRevealed ? (
+              <button
+                type="button"
+                onClick={() => setPhoneRevealed(true)}
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm transition-colors duration-150 tabular-nums"
+              >
+                <Eye className="w-4 h-4 shrink-0" />
+                <span>Ipakita ang Numero ({maskPhoneNumber(phoneNumber)})</span>
+              </button>
+            ) : (
+              <>
+                <a
+                  href={`tel:${cleanPhone}`}
+                  className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm transition-colors duration-150 tabular-nums"
+                >
+                  <Phone className="w-4 h-4 shrink-0" />
+                  <span>
+                    Tawagan si {seller?.full_name?.split(" ")[0] || "Seller"} ({phoneNumber})
+                  </span>
+                </a>
 
-            <a
-              href={`sms:${cleanPhone}?body=${encodeURIComponent(
-                `Kumusta po ${seller?.full_name || ""}! Interesado po ako sa inyong baboy sa BaboyHub: "${listing.title}" (${formatCurrency(
-                  listing.price
-                )}). Available pa po ba? Salamat po!`
-              )}`}
-              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm border border-slate-300 hover:border-slate-400 transition-colors duration-150"
-            >
-              <MessageSquare className="w-4 h-4 text-brand-700 shrink-0" />
-              <span>Mag-text sa Cellphone (SMS)</span>
-            </a>
+                <a
+                  href={`sms:${cleanPhone}?body=${encodeURIComponent(
+                    `Kumusta po ${seller?.full_name || ""}! Interesado po ako sa inyong baboy sa BaboyHub Villareal: "${listing.title}" (${formatCurrency(
+                      listing.price
+                    )}). Available pa po ba? Salamat po!`
+                  )}`}
+                  className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm border border-slate-300 hover:border-slate-400 transition-colors duration-150"
+                >
+                  <MessageSquare className="w-4 h-4 text-brand-700 shrink-0" />
+                  <span>Mag-text sa Cellphone (SMS)</span>
+                </a>
+              </>
+            )}
           </div>
 
           {/* Quick In-App Inquiry Form */}
@@ -169,15 +223,22 @@ export function ContactModal({ listing, onClose }: ContactModalProps) {
                   htmlFor="quick-inquiry"
                   className="block text-xs font-semibold text-slate-700"
                 >
-                  O magpadala ng mensahe sa BaboyHub
+                  O magpadala ng direktang mensahe sa BaboyHub
                 </label>
                 <textarea
                   id="quick-inquiry"
                   rows={2}
+                  maxLength={1000}
                   value={messageText}
                   onChange={(e) => setMessageText(e.target.value)}
                   className="w-full text-sm p-3 bg-[#FAFAFA] border border-slate-200 rounded-lg focus:bg-white focus:border-brand-700 focus:ring-0 text-slate-800 resize-none"
                 />
+                {errorMsg && (
+                  <p className="text-xs text-rose-700 flex items-center gap-1.5 font-medium">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{errorMsg}</span>
+                  </p>
+                )}
                 <button
                   type="submit"
                   disabled={isSending || !messageText.trim()}
@@ -190,14 +251,21 @@ export function ContactModal({ listing, onClose }: ContactModalProps) {
             )}
           </div>
 
-          {/* Biosecurity Safety Reminder */}
-          <div className="bg-amber-50 p-3.5 rounded-xl border border-amber-200 text-xs text-amber-900 space-y-1">
+          {/* Anti-Scam & Biosecurity Reminder */}
+          <div className="bg-amber-50 p-3.5 rounded-xl border border-amber-200 text-xs text-amber-900 space-y-1.5">
             <p className="font-semibold flex items-center gap-1.5 text-amber-950">
               <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
-              <span>Paalala sa Biosecurity</span>
+              <span>Anti-Scam &amp; Biosecurity Paalala</span>
             </p>
             <p className="leading-relaxed text-amber-900/90">
-              Ugaliing personal na bisitahin at suriin ang baboy sa kulungan bago magbayad. Humingi ng Veterinary Health Certificate (VHC).
+              Huwag mag-downpayment online bago personal na makita ang baboy sa kulungan sa Villareal. Humingi ng VHC bago ibiyahe.{" "}
+              <Link
+                href="/safety"
+                onClick={onClose}
+                className="font-semibold text-amber-950 underline underline-offset-2"
+              >
+                Basahin ang Safety Guide
+              </Link>
             </p>
           </div>
         </div>

@@ -1,12 +1,12 @@
 {
-  "name": "BaboyHub: Pig & Livestock Marketplace Philippines",
+  "name": "BaboyHub Villareal, Samar",
   "short_name": "BaboyHub",
-  "description": "Online marketplace for buying and selling pigs, piglets (biik), fatteners, and breeders in the Philippines.",
+  "description": "Lokal na online marketplace para sa pagbili at pagbenta ng biik, fatteners, at palahian sa Villareal, Samar.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f8fafc",
-  "theme_color": "#15803d",
+  "background_color": "#FAFAFA",
+  "theme_color": "#047857",
   "categories": ["shopping", "business", "agriculture"],
   "icons": [
     {
@@ -30,13 +30,18 @@
   ],
   "shortcuts": [
     {
-      "name": "Post Listing (Ibenta ang Baboy)",
+      "name": "Mag-post ng Baboy (Villareal)",
       "url": "/dashboard/listings/new",
       "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Browse Piglets (Biik)",
+      "name": "Maghanap ng Biik",
       "url": "/?category=piglet",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Safety & Biosecurity Guide",
+      "url": "/safety",
       "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }]
     }
   ]

@@ -4,6 +4,7 @@ import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
+import { AuthProvider } from "@/components/auth/AuthProvider";
 import dynamic from "next/dynamic";
 
 const PWAInstaller = dynamic(
@@ -36,24 +37,23 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "BaboyHub - Pig & Hog Marketplace Philippines | Buy & Sell Biik, Baboy",
-    template: "%s | BaboyHub PH",
+    default: "BaboyHub Villareal, Samar | Buy & Sell Biik at Baboy",
+    template: "%s | BaboyHub Villareal, Samar",
   },
   description:
-    "Nangungunang online livestock marketplace sa Pilipinas para sa pagbili at pagbenta ng biik (piglets), fatteners, inahin, barako, at native baboy sa Batangas, Bulacan, Cebu, Davao, atbp.",
+    "Lokal na online livestock marketplace para sa Villareal, Samar—direktang bili at benta ng biik (piglets), fatteners, inahin, barako, at native baboy sa lahat ng 38 barangay.",
   keywords: [
-    "buy pig philippines",
-    "piglets for sale near me",
-    "baboy for sale batangas",
-    "biik for sale bulacan",
-    "native baboy damo cebu",
-    "landrace piglets price",
-    "duroc boar philippines",
-    "piggery business philippines",
-    "hog livestock marketplace",
+    "baboy for sale villareal samar",
+    "biik for sale villareal samar",
+    "piglets for sale villareal",
+    "native baboy villareal samar",
+    "piggery villareal samar",
+    "hog livestock marketplace samar",
+    "landrace piglets villareal",
+    "duroc boar samar",
   ],
-  authors: [{ name: "BaboyHub Philippines" }],
-  creator: "BaboyHub PH",
+  authors: [{ name: "BaboyHub Villareal, Samar" }],
+  creator: "BaboyHub Villareal",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -66,24 +66,24 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_PH",
     url: siteUrl,
-    siteName: "BaboyHub",
-    title: "BaboyHub - Pig & Hog Marketplace Philippines",
+    siteName: "BaboyHub Villareal, Samar",
+    title: "BaboyHub - Pig & Hog Marketplace for Villareal, Samar",
     description:
-      "Buy and sell piglets, fatteners, breeders, and native pigs directly from trusted Filipino backyard and commercial hog raisers.",
+      "Bumili at magbenta ng biik, fatteners, palahian, at native baboy diretso sa mga hog raiser ng Villareal, Samar.",
     images: [
       {
         url: "https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=1200&q=80",
         width: 1200,
         height: 630,
-        alt: "BaboyHub Pig Marketplace Philippines",
+        alt: "BaboyHub Villareal, Samar Pig Marketplace",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "BaboyHub - Pig & Hog Marketplace Philippines",
+    title: "BaboyHub - Pig & Hog Marketplace for Villareal, Samar",
     description:
-      "Buy and sell piglets, fatteners, breeders, and native pigs directly from trusted Filipino hog raisers.",
+      "Bumili at magbenta ng biik, fatteners, palahian, at native baboy diretso sa mga hog raiser ng Villareal, Samar.",
     images: [
       "https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=1200&q=80",
     ],
@@ -109,11 +109,12 @@ export default function RootLayout({
   const jsonLdOrg = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "BaboyHub Philippines",
+    name: "BaboyHub Villareal, Samar",
     url: siteUrl,
     logo: `${siteUrl}/icons/icon-512x512.png`,
-    description: "Online marketplace for livestock and hog trading in the Philippines.",
-    areaServed: "Philippines",
+    description:
+      "Local online marketplace for livestock and hog trading in Villareal, Samar, Philippines.",
+    areaServed: "Villareal, Samar, Philippines",
     sameAs: [],
   };
 
@@ -126,11 +127,13 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen flex flex-col font-sans bg-[#FAFAFA] text-slate-900 selection:bg-brand-100 selection:text-brand-900">
-        <Navbar />
-        <main className="flex-1 pb-20 md:pb-0">{children}</main>
-        <Footer />
-        <MobileBottomNav />
-        <PWAInstaller />
+        <AuthProvider>
+          <Navbar />
+          <main className="flex-1 pb-20 md:pb-0">{children}</main>
+          <Footer />
+          <MobileBottomNav />
+          <PWAInstaller />
+        </AuthProvider>
       </body>
     </html>
   );

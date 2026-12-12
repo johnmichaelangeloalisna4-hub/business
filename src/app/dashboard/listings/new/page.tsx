@@ -5,16 +5,28 @@ import { useRouter } from "next/navigation";
 import { MarketplaceService } from "@/lib/data/marketplace-service";
 import {
   POPULAR_BREEDS,
-  MAJOR_PROVINCES,
+  VILLAREAL_BARANGAYS,
   HOG_CATEGORIES,
   HogCategory,
+  MUNICIPALITY_NAME,
+  PROVINCE_NAME,
+  DEFAULT_LOCATION,
 } from "@/lib/types";
 import { slugify, compressImage } from "@/lib/utils";
-import { Upload, X, Plus, ArrowLeft } from "lucide-react";
+import {
+  checkActionCooldown,
+  MAX_LISTING_IMAGES,
+  validateImageFile,
+  validateListingInput,
+} from "@/lib/security";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { RouteGuard } from "@/components/auth/RouteGuard";
+import { Upload, X, Plus, ArrowLeft, MapPin, AlertCircle, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
-export default function CreateListingPage() {
+function CreateListingForm() {
   const router = useRouter();
+  const { user } = useAuth();
 
   const [title, setTitle] = useState("");
   const [breed, setBreed] = useState<string>("Landrace");
@@ -24,39 +36,56 @@ export default function CreateListingPage() {
   const [price, setPrice] = useState<number>(3200);
   const [negotiable, setNegotiable] = useState<boolean>(true);
   const [quantity, setQuantity] = useState<number>(10);
-  const [province, setProvince] = useState<string>("Batangas");
-  const [city, setCity] = useState<string>("Lipa City");
-  const [barangay, setBarangay] = useState<string>("Sabang");
+  const [barangay, setBarangay] = useState<string>("Central (Poblacion)");
   const [description, setDescription] = useState("");
   const [isVaccinated, setIsVaccinated] = useState<boolean>(true);
   const [vaccineDetails, setVaccineDetails] = useState(
     "Iron shots, Hog Cholera, Dewormed"
   );
+  const [biosecurityConfirmed, setBiosecurityConfirmed] = useState<boolean>(false);
 
   const [images, setImages] = useState<string[]>([
-    "https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=1000&q=80",
+    "/images/pigs/landrace-piglets.jpg",
   ]);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Client-side image upload with compression
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
+    setErrorMsg(null);
+
+    const remainingSlots = MAX_LISTING_IMAGES - images.length;
+    if (remainingSlots <= 0) {
+      setErrorMsg(`Hanggang ${MAX_LISTING_IMAGES} litrato lamang ang pinapayagan bawat post.`);
+      return;
+    }
 
     setUploading(true);
     try {
       const newImages: string[] = [];
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
+      const toProcess = Array.from(files).slice(0, remainingSlots);
+
+      for (const file of toProcess) {
+        const validationErr = validateImageFile(file);
+        if (validationErr) {
+          setErrorMsg(validationErr);
+          continue;
+        }
         const compressedBase64 = await compressImage(file, 1200, 0.82);
         newImages.push(compressedBase64);
       }
-      setImages((prev) => [...prev, ...newImages]);
+
+      if (newImages.length > 0) {
+        setImages((prev) => [...prev, ...newImages]);
+      }
     } catch (err) {
       console.error("Compression error:", err);
+      setErrorMsg("Hindi ma-process ang napiling litrato. Gumamit ng JPG, PNG, o WebP.");
     } finally {
       setUploading(false);
+      e.target.value = "";
     }
   };
 
@@ -66,18 +95,43 @@ export default function CreateListingPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !description.trim()) {
-      alert("Pakipunan ang pamagat at paliwanag ng iyong baboy.");
+    setErrorMsg(null);
+
+    const validationError = validateListingInput({
+      title,
+      description,
+      weightKg: Number(weightKg),
+      ageWeeks: Number(ageWeeks),
+      price: Number(price),
+      quantity: Number(quantity),
+      barangay,
+      imagesCount: images.length,
+    });
+    if (validationError) {
+      setErrorMsg(validationError);
+      return;
+    }
+
+    if (!biosecurityConfirmed) {
+      setErrorMsg(
+        "Pakikumpirma na malusog ang alagang baboy at walang sintomas ng sakit (ASF) bago i-publish."
+      );
+      return;
+    }
+
+    const waitSeconds = checkActionCooldown("create_listing", 10000);
+    if (waitSeconds > 0) {
+      setErrorMsg(`Maghintay ng ${waitSeconds}s bago mag-post muli.`);
       return;
     }
 
     setSubmitting(true);
     try {
       const slug = `${slugify(title)}-${Date.now().toString().slice(-4)}`;
-      const location = `${city}, ${province}`;
+      const location = `Brgy. ${barangay}, ${DEFAULT_LOCATION}`;
 
       const created = await MarketplaceService.createListing({
-        seller_id: "seller-1",
+        seller_id: user?.id || "seller-1",
         title: title.trim(),
         slug,
         description: description.trim(),
@@ -88,25 +142,20 @@ export default function CreateListingPage() {
         price: Number(price),
         negotiable,
         quantity: Number(quantity),
-        province,
-        city,
+        province: PROVINCE_NAME,
+        city: MUNICIPALITY_NAME,
         barangay,
         location,
         is_vaccinated: isVaccinated,
         vaccine_details: vaccineDetails,
         status: "available",
-        images:
-          images.length > 0
-            ? images
-            : [
-                "https://images.unsplash.com/photo-1516467508483-a7212febe31a?auto=format&fit=crop&w=1000&q=80",
-              ],
+        images: images.length > 0 ? images : ["/images/pigs/landrace-piglets.jpg"],
       });
 
       router.push(`/listings/${created.slug}`);
     } catch (err) {
       console.error(err);
-      alert("Nagka-aberya sa pag-post. Pakisubukan muli.");
+      setErrorMsg("Nagka-aberya sa pag-post. Pakisubukan muli.");
     } finally {
       setSubmitting(false);
     }
@@ -128,7 +177,7 @@ export default function CreateListingPage() {
             <span>Bumalik sa Dashboard</span>
           </Link>
           <span className="text-xs font-semibold text-brand-800 bg-brand-50 border border-brand-200 px-2.5 py-1 rounded-md">
-            Libreng Mag-post
+            Villareal, Samar Only
           </span>
         </div>
 
@@ -139,7 +188,7 @@ export default function CreateListingPage() {
               Magbenta ng Baboy o Biik
             </h1>
             <p className="text-sm text-slate-500">
-              Punan ang detalye sa ibaba upang makita agad ng mga mamimili sa inyong probinsya.
+              Punan ang tapat na detalye sa ibaba upang makita agad ng mga mamimili sa Villareal, Samar.
             </p>
           </div>
 
@@ -157,6 +206,8 @@ export default function CreateListingPage() {
                   id="listing-title"
                   type="text"
                   required
+                  minLength={5}
+                  maxLength={160}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Hal. High Grade Landrace Piglets (Biik) - Malalakas Kumain"
@@ -165,9 +216,14 @@ export default function CreateListingPage() {
               </div>
 
               <div>
-                <span className="block text-sm font-semibold text-slate-800 mb-1.5">
-                  Mga Litrato ng Baboy / Kulungan
-                </span>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-sm font-semibold text-slate-800">
+                    Mga Litrato ng Baboy / Kulungan (JPG, PNG, WebP)
+                  </span>
+                  <span className="text-xs text-slate-500 tabular-nums">
+                    {images.length}/{MAX_LISTING_IMAGES}
+                  </span>
+                </div>
                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
                   {images.map((img, idx) => (
                     <div
@@ -191,22 +247,24 @@ export default function CreateListingPage() {
                     </div>
                   ))}
 
-                  <label className="border border-dashed border-slate-300 hover:border-brand-700 rounded-xl aspect-square flex flex-col items-center justify-center cursor-pointer bg-[#FAFAFA] hover:bg-brand-50/40 transition-colors duration-150 p-2 text-center">
-                    <Upload className="w-5 h-5 text-brand-700 mb-1.5" aria-hidden="true" />
-                    <span className="text-xs font-semibold text-slate-800">Magdagdag</span>
-                    <span className="text-[11px] text-slate-400">Auto-compressed</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={handleImageUpload}
-                      className="hidden"
-                    />
-                  </label>
+                  {images.length < MAX_LISTING_IMAGES && (
+                    <label className="border border-dashed border-slate-300 hover:border-brand-700 rounded-xl aspect-square flex flex-col items-center justify-center cursor-pointer bg-[#FAFAFA] hover:bg-brand-50/40 transition-colors duration-150 p-2 text-center">
+                      <Upload className="w-5 h-5 text-brand-700 mb-1.5" aria-hidden="true" />
+                      <span className="text-xs font-semibold text-slate-800">Magdagdag</span>
+                      <span className="text-[11px] text-slate-400">Max 8MB</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        onChange={handleImageUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
                 </div>
                 {uploading && (
                   <p className="text-xs text-brand-700 font-medium mt-2">
-                    Kino-compress ang litrato para sa mabilis na pag-load...
+                    Sinusuri at kino-compress ang litrato...
                   </p>
                 )}
               </div>
@@ -269,6 +327,8 @@ export default function CreateListingPage() {
                   <input
                     id="listing-weight"
                     type="number"
+                    min={1}
+                    max={500}
                     step="0.5"
                     required
                     value={weightKg}
@@ -288,6 +348,8 @@ export default function CreateListingPage() {
                   <input
                     id="listing-age"
                     type="number"
+                    min={1}
+                    max={260}
                     required
                     value={ageWeeks}
                     onChange={(e) => setAgeWeeks(Number(e.target.value))}
@@ -306,6 +368,8 @@ export default function CreateListingPage() {
                   <input
                     id="listing-qty"
                     type="number"
+                    min={1}
+                    max={500}
                     required
                     value={quantity}
                     onChange={(e) => setQuantity(Number(e.target.value))}
@@ -330,6 +394,8 @@ export default function CreateListingPage() {
                     <input
                       id="listing-price"
                       type="number"
+                      min={500}
+                      max={250000}
                       required
                       value={price}
                       onChange={(e) => setPrice(Number(e.target.value))}
@@ -351,63 +417,38 @@ export default function CreateListingPage() {
               </div>
             </div>
 
-            {/* Section 3: Location, Description & Health */}
+            {/* Section 3: Villareal, Samar Location, Description & Biosecurity */}
             <div className="pt-6 border-t border-slate-200 space-y-5">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label
-                    htmlFor="listing-province"
+                    htmlFor="listing-barangay"
                     className="block text-sm font-semibold text-slate-800 mb-1.5"
                   >
-                    Probinsya *
+                    Barangay sa Villareal *
                   </label>
                   <select
-                    id="listing-province"
-                    value={province}
-                    onChange={(e) => setProvince(e.target.value)}
+                    id="listing-barangay"
+                    value={barangay}
+                    onChange={(e) => setBarangay(e.target.value)}
                     className={inputClass}
                   >
-                    {MAJOR_PROVINCES.filter((p) => p !== "All Provinces").map((p) => (
-                      <option key={p} value={p}>
-                        {p}
+                    {VILLAREAL_BARANGAYS.filter((b) => b !== "All Barangays").map((b) => (
+                      <option key={b} value={b}>
+                        Brgy. {b}
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="listing-city"
-                    className="block text-sm font-semibold text-slate-800 mb-1.5"
-                  >
-                    Bayan o Lungsod *
-                  </label>
-                  <input
-                    id="listing-city"
-                    type="text"
-                    required
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder="Hal. Lipa City"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="listing-barangay"
-                    className="block text-sm font-semibold text-slate-800 mb-1.5"
-                  >
-                    Barangay (Opsyonal)
-                  </label>
-                  <input
-                    id="listing-barangay"
-                    type="text"
-                    value={barangay}
-                    onChange={(e) => setBarangay(e.target.value)}
-                    placeholder="Hal. Sabang"
-                    className={inputClass}
-                  />
+                  <span className="block text-sm font-semibold text-slate-800 mb-1.5">
+                    Bayan at Probinsya
+                  </span>
+                  <div className="h-11 px-3.5 rounded-lg border border-slate-200 bg-slate-100/80 text-slate-700 text-sm font-medium flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-brand-700 shrink-0" aria-hidden="true" />
+                    <span>{DEFAULT_LOCATION}</span>
+                  </div>
                 </div>
               </div>
 
@@ -422,9 +463,11 @@ export default function CreateListingPage() {
                   id="listing-description"
                   rows={4}
                   required
+                  minLength={10}
+                  maxLength={3000}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Ilarawan ang lakas kumain, uri ng pakain, kasaysayan ng kulungan, at tuntunin sa pickup o delivery..."
+                  placeholder="Ilarawan ang lakas kumain, uri ng pakain, kasaysayan ng kulungan, at tuntunin sa pickup o delivery sa Villareal..."
                   className="w-full p-3.5 text-sm bg-[#FAFAFA] hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-lg focus:border-brand-700 focus:ring-0 text-slate-900 placeholder:text-slate-400 leading-relaxed transition-colors duration-150"
                 />
               </div>
@@ -451,6 +494,7 @@ export default function CreateListingPage() {
                     <input
                       id="vaccine-details"
                       type="text"
+                      maxLength={300}
                       value={vaccineDetails}
                       onChange={(e) => setVaccineDetails(e.target.value)}
                       placeholder="Hal. Iron shots, Hog Cholera, Dewormed, Vitamins"
@@ -459,6 +503,30 @@ export default function CreateListingPage() {
                   </div>
                 )}
               </div>
+
+              {/* Mandatory Biosecurity & Truthfulness Attestation */}
+              <label className="flex items-start gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer text-xs text-amber-950">
+                <input
+                  type="checkbox"
+                  checked={biosecurityConfirmed}
+                  onChange={(e) => setBiosecurityConfirmed(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 text-brand-700 rounded border-amber-400 focus:ring-brand-700"
+                />
+                <span className="leading-relaxed">
+                  <strong className="inline-flex items-center gap-1 font-semibold">
+                    <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
+                    Deklarasyon ng Kaligtasan (Biosecurity):
+                  </strong>{" "}
+                  Pinatutunayan ko na ang mga baboy sa post na ito ay malusog, walang sintomas ng ASF o nakakahawang sakit, at tunay na matatagpuan sa napiling barangay ng Villareal, Samar.
+                </span>
+              </label>
+
+              {errorMsg && (
+                <div className="p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-800 font-medium flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
             </div>
 
             {/* Form Footer Actions */}
@@ -482,5 +550,13 @@ export default function CreateListingPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function CreateListingPage() {
+  return (
+    <RouteGuard allowedRoles={["seller", "admin"]}>
+      <CreateListingForm />
+    </RouteGuard>
   );
 }

@@ -1,15 +1,18 @@
-// BaboyHub Service Worker
-const CACHE_NAME = 'baboyhub-static-v1';
+// BaboyHub Villareal, Samar Service Worker
+const CACHE_NAME = 'baboyhub-villareal-v2';
 const OFFLINE_URL = '/offline';
 
 const PRECACHE_ASSETS = [
   '/',
   '/offline',
+  '/safety',
   '/manifest.webmanifest',
   '/icons/icon.svg',
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
 ];
+
+const PRIVATE_PREFIXES = ['/admin', '/dashboard', '/messages', '/auth'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -41,25 +44,34 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Only handle GET requests
   if (request.method !== 'GET') return;
 
-  // 1. Navigation requests (HTML pages): Network-first with offline fallback
-  if (request.mode === 'navigate') {
+  // Never cache authenticated or private pages
+  if (PRIVATE_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) {
     event.respondWith(
-      fetch(request)
-        .catch(() => {
-          return caches.match(OFFLINE_URL).then((response) => {
-            return response || new Response('Offline - No connection available', {
-              headers: { 'Content-Type': 'text/plain' },
-            });
-          });
-        })
+      fetch(request).catch(() => caches.match(OFFLINE_URL))
     );
     return;
   }
 
-  // 2. Static assets (JS, CSS, fonts, icons): Stale-While-Revalidate
+  // 1. Navigation requests: Network-first with offline fallback
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).catch(() => {
+        return caches.match(OFFLINE_URL).then((response) => {
+          return (
+            response ||
+            new Response('Offline - No connection available', {
+              headers: { 'Content-Type': 'text/plain' },
+            })
+          );
+        });
+      })
+    );
+    return;
+  }
+
+  // 2. Static assets: Stale-While-Revalidate
   if (
     url.pathname.startsWith('/_next/static/') ||
     url.pathname.startsWith('/icons/') ||
@@ -85,36 +97,58 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Dynamic listings and API: Network only (do not aggressively cache live pricing/stock)
+  // 3. Dynamic content: Network-only with cache fallback
   event.respondWith(
-    fetch(request).catch(() => {
-      return caches.match(request);
+    fetch(request).catch(() => caches.match(request))
+  );
+});
+
+// Safe Push notification listener
+self.addEventListener('push', (event) => {
+  let data = {
+    title: 'BaboyHub Villareal',
+    body: 'May bagong update sa iyong listing o mensahe.',
+    url: '/',
+  };
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === 'object') {
+        data = { ...data, ...parsed };
+      }
+    } catch {
+      // Ignore malformed payloads
+    }
+  }
+
+  // Only allow safe same-origin relative URLs
+  const safeUrl =
+    typeof data.url === 'string' && data.url.startsWith('/') && !data.url.startsWith('//')
+      ? data.url
+      : '/';
+
+  event.waitUntil(
+    self.registration.showNotification(String(data.title || 'BaboyHub Villareal'), {
+      body: String(data.body || 'Buksan ang BaboyHub para makita ang update.'),
+      icon: '/icons/icon-192x192.png',
+      badge: '/icons/icon-192x192.png',
+      data: { url: safeUrl },
     })
   );
 });
 
-// Push notification listener
-self.addEventListener('push', (event) => {
-  const data = event.data ? event.data.json() : { title: 'BaboyHub Alert', body: 'New update on your listing or messages!' };
-  const options = {
-    body: data.body || 'Open BaboyHub to view update',
-    icon: '/icons/icon-192x192.png',
-    badge: '/icons/icon-192x192.png',
-    data: {
-      url: data.url || '/',
-    },
-  };
-  event.waitUntil(self.registration.showNotification(data.title || 'BaboyHub', options));
-});
-
-// Notification click listener
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const urlToOpen = event.notification.data?.url || '/';
+  const rawUrl = event.notification.data?.url;
+  const urlToOpen =
+    typeof rawUrl === 'string' && rawUrl.startsWith('/') && !rawUrl.startsWith('//')
+      ? rawUrl
+      : '/';
+
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (const client of windowClients) {
-        if (client.url === urlToOpen && 'focus' in client) {
+        if (client.url.endsWith(urlToOpen) && 'focus' in client) {
           return client.focus();
         }
       }
