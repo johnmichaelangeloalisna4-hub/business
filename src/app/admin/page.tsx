@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { MarketplaceService } from "@/lib/data/marketplace-service";
 import { Listing, Profile, Report } from "@/lib/types";
-import { RouteGuard } from "@/components/auth/RouteGuard";
 import {
   ShieldAlert,
   CheckCircle2,
@@ -11,9 +11,13 @@ import {
   ShieldCheck,
   UserCheck,
   UserX,
+  Lock,
 } from "lucide-react";
 
-function AdminConsoleContent() {
+export default function AdminDashboardPage() {
+  const router = useRouter();
+  const [ownerEmail, setOwnerEmail] = useState<string | null>(null);
+  const [verifying, setVerifying] = useState(true);
   const [reports, setReports] = useState<Report[]>([]);
   const [listings, setListings] = useState<Listing[]>([]);
   const [sellers, setSellers] = useState<Profile[]>([]);
@@ -34,8 +38,41 @@ function AdminConsoleContent() {
   };
 
   useEffect(() => {
-    loadData();
-  }, []);
+    let active = true;
+
+    async function verifyOwner() {
+      try {
+        const res = await fetch("/api/admin/auth", { cache: "no-store" });
+        if (!res.ok) {
+          router.replace("/admin/unlock");
+          return;
+        }
+        const data = await res.json();
+        if (!data.authenticated) {
+          router.replace("/admin/unlock");
+          return;
+        }
+        if (active) {
+          setOwnerEmail(data.email || "Owner");
+          setVerifying(false);
+          loadData();
+        }
+      } catch {
+        router.replace("/admin/unlock");
+      }
+    }
+
+    verifyOwner();
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
+  const handleLockAdmin = async () => {
+    await fetch("/api/admin/auth", { method: "DELETE" });
+    router.replace("/");
+    router.refresh();
+  };
 
   const handleResolveReport = async (reportId: string) => {
     await MarketplaceService.resolveReport(reportId);
@@ -54,6 +91,19 @@ function AdminConsoleContent() {
     loadData();
   };
 
+  if (verifying) {
+    return (
+      <div className="min-h-[70vh] bg-[#FAFAFA] flex items-center justify-center p-4">
+        <div className="bg-white border border-slate-200 rounded-xl px-5 py-4 flex items-center gap-3">
+          <div className="w-4 h-4 border-2 border-slate-900 border-t-transparent rounded-full animate-spin" />
+          <span className="text-sm font-medium text-slate-700">
+            Verifying owner session...
+          </span>
+        </div>
+      </div>
+    );
+  }
+
   const resolvedCount = reports.filter((r) => r.resolved).length;
   const pendingCount = reports.filter((r) => !r.resolved).length;
   const verifiedSellersCount = sellers.filter((s) => s.is_verified).length;
@@ -68,7 +118,7 @@ function AdminConsoleContent() {
     <div className="min-h-screen bg-[#FAFAFA] py-6 sm:py-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Flat Dark Console Header */}
-        <section className="bg-[#0F172A] text-white rounded-2xl p-6 sm:p-8 border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <section className="bg-[#0F172A] text-white rounded-2xl p-6 sm:p-8 border border-slate-800 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3.5">
             <div className="w-11 h-11 rounded-xl bg-slate-800 border border-slate-700 text-amber-400 flex items-center justify-center shrink-0">
               <ShieldAlert className="w-5 h-5" aria-hidden="true" />
@@ -78,15 +128,27 @@ function AdminConsoleContent() {
                 Villareal Moderation &amp; Admin Console
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-                Pangangasiwa sa mga ulat, biosecurity compliance, at seller verifications sa Villareal, Samar.
+                Owner session verified:{" "}
+                <span className="text-slate-200 font-medium">{ownerEmail}</span>
               </p>
             </div>
           </div>
 
-          <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold shrink-0">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true" />
-            Admin Protected
-          </span>
+          <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+            <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold shrink-0">
+              <span className="w-2 h-2 rounded-full bg-emerald-400" aria-hidden="true" />
+              Owner Only
+            </span>
+
+            <button
+              type="button"
+              onClick={handleLockAdmin}
+              className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs sm:text-sm font-semibold transition-colors duration-150"
+            >
+              <Lock className="w-4 h-4" aria-hidden="true" />
+              <span>Lock &amp; Exit Admin</span>
+            </button>
+          </div>
         </section>
 
         {/* Tabular KPI Strip */}
@@ -307,13 +369,5 @@ function AdminConsoleContent() {
         </section>
       </div>
     </div>
-  );
-}
-
-export default function AdminDashboardPage() {
-  return (
-    <RouteGuard allowedRoles={["admin"]}>
-      <AdminConsoleContent />
-    </RouteGuard>
   );
 }

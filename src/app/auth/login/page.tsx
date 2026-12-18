@@ -52,10 +52,9 @@ function LoginFormContent() {
     }
   };
 
-  const handleQuickDemoLogin = (role: "seller" | "buyer" | "admin") => {
+  const handleQuickDemoLogin = (role: "seller" | "buyer") => {
     signInAsDemoRole(role);
-    const defaultRoute =
-      role === "admin" ? "/admin" : role === "buyer" ? "/messages" : "/dashboard";
+    const defaultRoute = role === "buyer" ? "/messages" : "/dashboard";
     router.push(getSafeRedirect(nextParam, defaultRoute));
   };
 
@@ -117,7 +116,7 @@ function LoginFormContent() {
                   Session-only preview
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => handleQuickDemoLogin("seller")}
@@ -131,13 +130,6 @@ function LoginFormContent() {
                   className="min-h-[44px] px-3 bg-white hover:bg-brand-50 hover:border-brand-300 rounded-lg text-xs font-semibold text-slate-800 border border-slate-200 transition-colors duration-150"
                 >
                   Buyer
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuickDemoLogin("admin")}
-                  className="min-h-[44px] px-3 bg-white hover:bg-slate-100 rounded-lg text-xs font-semibold text-slate-800 border border-slate-200 transition-colors duration-150"
-                >
-                  Admin
                 </button>
               </div>
             </div>

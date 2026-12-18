@@ -129,9 +129,6 @@ export function Footer() {
             <Link href="/messages" className="py-1 hover:text-white transition-colors duration-150">
               Mensahe
             </Link>
-            <Link href="/admin" className="py-1 hover:text-white transition-colors duration-150">
-              Moderation
-            </Link>
             <Link href="/auth/login" className="py-1 hover:text-white transition-colors duration-150">
               Login
             </Link>

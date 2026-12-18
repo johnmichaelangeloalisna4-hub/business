@@ -8,7 +8,7 @@ import {
   useCallback,
   ReactNode,
 } from "react";
-import { Profile, UserRole, DEFAULT_LOCATION } from "@/lib/types";
+import { Profile, DEFAULT_LOCATION } from "@/lib/types";
 import { MOCK_PROFILES } from "@/lib/data/mock-data";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase/client";
 import {
@@ -41,7 +41,7 @@ interface AuthContextValue {
   isDemoMode: boolean;
   signIn: (email: string, password: string) => Promise<AuthResult>;
   signUp: (input: SignUpInput) => Promise<AuthResult>;
-  signInAsDemoRole: (role: UserRole) => Profile;
+  signInAsDemoRole: (role: "buyer" | "seller") => Profile;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -258,13 +258,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   };
 
-  const signInAsDemoRole = (role: UserRole): Profile => {
-    const profile =
-      role === "admin"
-        ? MOCK_PROFILES[6]
-        : role === "buyer"
-        ? MOCK_PROFILES[5]
-        : MOCK_PROFILES[0];
+  const signInAsDemoRole = (role: "buyer" | "seller"): Profile => {
+    const profile = role === "buyer" ? MOCK_PROFILES[5] : MOCK_PROFILES[0];
     writeDemoSession(profile);
     setUser(profile);
     return profile;
