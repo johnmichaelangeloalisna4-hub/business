@@ -203,13 +203,13 @@ export default function AdminDashboardPage() {
               </p>
             </div>
 
-            <div className="inline-flex items-center bg-[#FAFAFA] border border-slate-200 p-1 rounded-lg gap-1 self-start sm:self-auto">
+            <div className="grid grid-cols-3 sm:inline-flex items-center bg-[#FAFAFA] border border-slate-200 p-1 rounded-lg gap-1 w-full sm:w-auto">
               {(["all", "pending", "resolved"] as const).map((tab) => (
                 <button
                   key={tab}
                   type="button"
                   onClick={() => setReportFilter(tab)}
-                  className={`min-h-[36px] px-3 text-xs font-semibold rounded-md capitalize transition-colors duration-150 ${
+                  className={`min-h-[44px] sm:min-h-[36px] px-3 text-xs font-semibold rounded-md capitalize transition-colors duration-150 ${
                     reportFilter === tab
                       ? "bg-slate-900 text-white"
                       : "text-slate-600 hover:text-slate-900"
@@ -277,14 +277,14 @@ export default function AdminDashboardPage() {
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                  <div className="grid grid-cols-1 sm:flex sm:items-center gap-2 w-full lg:w-auto">
                     {!rep.resolved && (
                       <button
                         type="button"
                         onClick={() => handleResolveReport(rep.id)}
-                        className="flex-1 lg:flex-initial min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors duration-150"
+                        className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-brand-700 hover:bg-brand-800 text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors duration-150"
                       >
-                        <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                        <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                         <span>Mark as Resolved</span>
                       </button>
                     )}
@@ -292,9 +292,9 @@ export default function AdminDashboardPage() {
                     <button
                       type="button"
                       onClick={() => handleDeleteListing(rep.listing_id)}
-                      className="flex-1 lg:flex-initial min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white hover:bg-rose-50 text-rose-700 text-xs sm:text-sm font-semibold rounded-lg border border-rose-200 transition-colors duration-150"
+                      className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white hover:bg-rose-50 text-rose-700 text-xs sm:text-sm font-semibold rounded-lg border border-rose-200 transition-colors duration-150"
                     >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span>Tanggalin ang Post</span>
                     </button>
                   </div>

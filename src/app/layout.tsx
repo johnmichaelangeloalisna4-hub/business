@@ -129,7 +129,7 @@ export default function RootLayout({
       <body className="min-h-screen flex flex-col font-sans bg-[#FAFAFA] text-slate-900 selection:bg-brand-100 selection:text-brand-900">
         <AuthProvider>
           <Navbar />
-          <main className="flex-1 pb-20 md:pb-0">{children}</main>
+          <main className="flex-1 pb-24 md:pb-0 min-w-0">{children}</main>
           <Footer />
           <MobileBottomNav />
           <PWAInstaller />

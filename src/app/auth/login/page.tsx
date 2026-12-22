@@ -168,11 +168,10 @@ function LoginFormContent() {
               >
                 Password
               </label>
-              <div className="relative">
-                <Lock
-                  className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
+              <div className="flex items-center rounded-lg border border-slate-200 bg-[#FAFAFA] focus-within:bg-white focus-within:border-brand-700 transition-colors duration-150">
+                <span className="pl-3.5 text-slate-400 flex items-center shrink-0">
+                  <Lock className="w-4 h-4" aria-hidden="true" />
+                </span>
                 <input
                   id="login-password"
                   type={showPassword ? "text" : "password"}
@@ -181,13 +180,13 @@ function LoginFormContent() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full h-11 pl-10 pr-11 text-sm bg-[#FAFAFA] focus:bg-white border border-slate-200 rounded-lg focus:border-brand-700 focus:ring-0 text-slate-900 transition-colors duration-150"
+                  className="flex-1 min-w-0 h-11 px-2.5 text-sm bg-transparent border-0 focus:ring-0 text-slate-900"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Itago ang password" : "Ipakita ang password"}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center text-slate-400 hover:text-slate-700 rounded-md"
+                  className="w-11 h-11 inline-flex items-center justify-center text-slate-400 hover:text-slate-700 rounded-r-lg shrink-0"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>

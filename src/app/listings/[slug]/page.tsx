@@ -176,7 +176,7 @@ export default async function ListingDetailPage({ params }: PageProps) {
             {listing.barangay ? `Brgy. ${listing.barangay}` : "Villareal"}
           </Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-          <span className="text-slate-900 truncate max-w-xs sm:max-w-md">{listing.title}</span>
+          <span className="text-slate-900 truncate max-w-[160px] sm:max-w-md">{listing.title}</span>
         </nav>
 
         {/* Main Asymmetric 12-Col Layout */}
@@ -325,12 +325,12 @@ export default async function ListingDetailPage({ params }: PageProps) {
               <div className="space-y-2.5">
                 <ContactModalTrigger listing={listing} />
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <a
                     href={`tel:${listing.seller?.phone?.replace(/[^0-9]/g, "") || "09178421928"}`}
                     className="min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold border border-slate-300 hover:border-slate-400 transition-colors duration-150"
                   >
-                    <Phone className="w-3.5 h-3.5 text-brand-700" aria-hidden="true" />
+                    <Phone className="w-3.5 h-3.5 text-brand-700 shrink-0" aria-hidden="true" />
                     <span>Direktang Tawag</span>
                   </a>
 

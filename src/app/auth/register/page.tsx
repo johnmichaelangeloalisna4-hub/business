@@ -114,7 +114,7 @@ export default function RegisterPage() {
       <div className="max-w-xl w-full bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 space-y-6">
         {/* Header & Step Progress Indicator */}
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="w-11 h-11 rounded-xl border border-slate-200 overflow-hidden bg-slate-50 shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -124,9 +124,9 @@ export default function RegisterPage() {
               />
             </div>
 
-            <div className="flex items-center gap-2 text-xs font-semibold tabular-nums">
+            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold tabular-nums">
               <span
-                className={`px-2.5 py-1 rounded-md border ${
+                className={`px-2 py-1 rounded-md border ${
                   step === 1
                     ? "bg-brand-50 text-brand-800 border-brand-200"
                     : "bg-slate-100 text-slate-600 border-slate-200"
@@ -136,7 +136,7 @@ export default function RegisterPage() {
               </span>
               <span className="text-slate-300">/</span>
               <span
-                className={`px-2.5 py-1 rounded-md border ${
+                className={`px-2 py-1 rounded-md border ${
                   step === 2
                     ? "bg-brand-50 text-brand-800 border-brand-200"
                     : "bg-slate-100 text-slate-500 border-slate-200"
@@ -327,7 +327,7 @@ export default function RegisterPage() {
                 >
                   Password (min. 8 chars)
                 </label>
-                <div className="relative">
+                <div className="flex items-center rounded-lg border border-slate-200 bg-[#FAFAFA] focus-within:bg-white focus-within:border-brand-700 transition-colors duration-150">
                   <input
                     id="reg-password"
                     type={showPassword ? "text" : "password"}
@@ -337,13 +337,13 @@ export default function RegisterPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Letra + numero"
-                    className={`${inputClass} pr-10`}
+                    className="flex-1 min-w-0 h-11 px-3.5 text-sm bg-transparent border-0 focus:ring-0 text-slate-900 placeholder:text-slate-400"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? "Itago ang password" : "Ipakita ang password"}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center text-slate-400 hover:text-slate-700 rounded-md"
+                    className="w-11 h-11 inline-flex items-center justify-center text-slate-400 hover:text-slate-700 rounded-r-lg shrink-0"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>

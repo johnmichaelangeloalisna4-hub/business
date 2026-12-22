@@ -148,9 +148,9 @@ export function ContactModal({ listing, onClose }: ContactModalProps) {
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 space-y-5 overflow-y-auto">
+        <div className="p-4 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto">
           {/* Listing Summary */}
-          <div className="bg-[#FAFAFA] p-4 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+          <div className="bg-[#FAFAFA] p-3.5 sm:p-4 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
             <div className="min-w-0 space-y-0.5">
               <p className="text-slate-900 font-semibold text-sm truncate">
                 {listing.title}
@@ -161,7 +161,7 @@ export function ContactModal({ listing, onClose }: ContactModalProps) {
               </p>
             </div>
             <div className="text-right shrink-0">
-              <p className="font-display text-lg font-bold text-slate-900 tabular-nums">
+              <p className="font-display text-base sm:text-lg font-bold text-slate-900 tabular-nums">
                 {formatCurrency(listing.price)}
               </p>
             </div>
@@ -173,7 +173,7 @@ export function ContactModal({ listing, onClose }: ContactModalProps) {
               <button
                 type="button"
                 onClick={() => setPhoneRevealed(true)}
-                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm transition-colors duration-150 tabular-nums"
+                className="w-full min-h-[44px] inline-flex flex-wrap items-center justify-center gap-1.5 py-2.5 px-3.5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold text-xs sm:text-sm text-center transition-colors duration-150 tabular-nums"
               >
                 <Eye className="w-4 h-4 shrink-0" />
                 <span>Ipakita ang Numero ({maskPhoneNumber(phoneNumber)})</span>
@@ -182,11 +182,11 @@ export function ContactModal({ listing, onClose }: ContactModalProps) {
               <>
                 <a
                   href={`tel:${cleanPhone}`}
-                  className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm transition-colors duration-150 tabular-nums"
+                  className="w-full min-h-[44px] inline-flex flex-wrap items-center justify-center gap-1.5 py-2.5 px-3.5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white font-semibold text-xs sm:text-sm text-center transition-colors duration-150 tabular-nums"
                 >
                   <Phone className="w-4 h-4 shrink-0" />
                   <span>
-                    Tawagan si {seller?.full_name?.split(" ")[0] || "Seller"} ({phoneNumber})
+                    Tawagan ({phoneNumber})
                   </span>
                 </a>
 

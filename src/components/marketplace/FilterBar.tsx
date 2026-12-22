@@ -83,20 +83,20 @@ export function FilterBar({ filters, onFilterChange, totalResults }: FilterBarPr
   );
 
   return (
-    <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 space-y-5">
+    <div className="bg-white p-3.5 sm:p-6 rounded-2xl border border-slate-200 space-y-4 sm:space-y-5">
       {/* Category Selector */}
       <div className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Uri ng Baboy sa Villareal, Samar
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 truncate">
+            Uri ng Baboy sa Villareal
           </span>
-          <span className="text-xs font-medium text-slate-500 tabular-nums">
+          <span className="text-xs font-medium text-slate-500 tabular-nums shrink-0">
             <strong className="font-semibold text-slate-900">{totalResults}</strong>{" "}
             {totalResults === 1 ? "post" : "posts"}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
           {SIMPLE_CATEGORIES.map((cat) => {
             const Icon = cat.icon;
             const isSelected = currentCategory === cat.id;
@@ -106,14 +106,14 @@ export function FilterBar({ filters, onFilterChange, totalResults }: FilterBarPr
                 type="button"
                 onClick={() => handleCategorySelect(cat.id)}
                 aria-pressed={isSelected}
-                className={`min-h-[52px] px-4 py-3 rounded-xl flex items-center gap-3 text-left border transition-colors duration-150 ${
+                className={`min-h-[52px] px-2.5 sm:px-4 py-2.5 sm:py-3 rounded-xl flex items-center gap-2 sm:gap-3 text-left border transition-colors duration-150 min-w-0 ${
                   isSelected
                     ? "bg-brand-700 text-white border-brand-700"
                     : "bg-[#FAFAFA] hover:bg-slate-100/80 text-slate-800 border-slate-200 hover:border-slate-300"
                 }`}
               >
                 <div
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors duration-150 ${
+                  className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors duration-150 ${
                     isSelected
                       ? "bg-white/15 text-white"
                       : "bg-white border border-slate-200 text-slate-600"
@@ -121,12 +121,12 @@ export function FilterBar({ filters, onFilterChange, totalResults }: FilterBarPr
                 >
                   <Icon className="w-4 h-4" aria-hidden="true" />
                 </div>
-                <div className="min-w-0">
-                  <div className="font-semibold text-sm leading-tight truncate">
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold text-xs sm:text-sm leading-tight truncate">
                     {cat.label}
                   </div>
                   <div
-                    className={`text-xs truncate mt-0.5 ${
+                    className={`text-[11px] sm:text-xs truncate mt-0.5 ${
                       isSelected ? "text-emerald-100" : "text-slate-500"
                     }`}
                   >
@@ -141,20 +141,20 @@ export function FilterBar({ filters, onFilterChange, totalResults }: FilterBarPr
 
       {/* Barangay Picker, Sort & Advanced Toggle */}
       <div className="pt-4 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 min-w-0">
           {/* Barangay Picker */}
-          <div className="relative flex-1 sm:max-w-xs">
+          <div className="relative flex-1 sm:max-w-xs min-w-0">
             <MapPin
-              className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <select
               value={filters.barangay || "All Barangays"}
               onChange={(e) => handleBarangaySelect(e.target.value)}
               aria-label="Pumili ng Barangay sa Villareal, Samar"
-              className="w-full h-11 appearance-none text-sm font-medium bg-[#FAFAFA] hover:bg-slate-100/70 border border-slate-200 rounded-lg pl-10 pr-9 text-slate-800 focus:bg-white focus:border-brand-700 focus:ring-0 transition-colors duration-150 cursor-pointer"
+              className="w-full h-11 appearance-none text-sm font-medium bg-[#FAFAFA] hover:bg-slate-100/70 border border-slate-200 rounded-lg pl-9 pr-8 text-slate-800 focus:bg-white focus:border-brand-700 focus:ring-0 transition-colors duration-150 cursor-pointer truncate"
             >
-              <option value="All Barangays">Lahat ng Barangay (Villareal, Samar)</option>
+              <option value="All Barangays">Lahat ng Barangay (Villareal)</option>
               {VILLAREAL_BARANGAYS.filter((b) => b !== "All Barangays").map((b) => (
                 <option key={b} value={b}>
                   Brgy. {b}
@@ -162,22 +162,22 @@ export function FilterBar({ filters, onFilterChange, totalResults }: FilterBarPr
               ))}
             </select>
             <ChevronDown
-              className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
           </div>
 
           {/* Sort Picker */}
-          <div className="relative sm:w-52">
+          <div className="relative sm:w-52 min-w-0">
             <ArrowUpDown
-              className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <select
               value={filters.sortBy || "newest"}
               onChange={(e) => handleSortSelect(e.target.value)}
               aria-label="Ayusin ang mga resulta"
-              className="w-full h-11 appearance-none text-sm font-medium bg-[#FAFAFA] hover:bg-slate-100/70 border border-slate-200 rounded-lg pl-10 pr-9 text-slate-800 focus:bg-white focus:border-brand-700 focus:ring-0 transition-colors duration-150 cursor-pointer"
+              className="w-full h-11 appearance-none text-sm font-medium bg-[#FAFAFA] hover:bg-slate-100/70 border border-slate-200 rounded-lg pl-9 pr-8 text-slate-800 focus:bg-white focus:border-brand-700 focus:ring-0 transition-colors duration-150 cursor-pointer truncate"
             >
               <option value="newest">Pinakabago</option>
               <option value="price_asc">Presyo: Mababa pataas</option>
@@ -185,13 +185,13 @@ export function FilterBar({ filters, onFilterChange, totalResults }: FilterBarPr
               <option value="weight_desc">Pinakamabigat</option>
             </select>
             <ChevronDown
-              className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
           </div>
         </div>
 
-        <div className="flex items-center justify-between sm:justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
           <button
             type="button"
             onClick={() => setShowAdvanced((prev) => !prev)}

@@ -43,16 +43,19 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
       {/* Biosecurity & Anti-Scam Utility Bar */}
-      <div className="bg-[#0F172A] text-slate-300 text-xs py-2 px-4 border-b border-slate-800">
-        <div className="max-w-7xl mx-auto flex items-center justify-center gap-2 text-center flex-wrap">
-          <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+      <div className="bg-[#0F172A] text-slate-300 text-[11px] sm:text-xs py-1.5 sm:py-2 px-3 sm:px-4 border-b border-slate-800">
+        <div className="max-w-7xl mx-auto flex items-center justify-center gap-1.5 sm:gap-2 text-center flex-wrap">
+          <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0 hidden sm:block" aria-hidden="true" />
           <p className="leading-snug">
             <span className="font-semibold text-white">Villareal, Samar:</span>{" "}
-            Huwag mag-downpayment bago personal na makita ang baboy. Humingi ng VHC.
+            <span className="hidden sm:inline">
+              Huwag mag-downpayment bago personal na makita ang baboy. Humingi ng VHC.
+            </span>
+            <span className="sm:hidden">Suriin muna ang baboy bago magbayad.</span>
           </p>
           <Link
             href="/safety"
-            className="text-emerald-400 hover:text-emerald-300 font-semibold underline underline-offset-2"
+            className="text-emerald-400 hover:text-emerald-300 font-semibold underline underline-offset-2 shrink-0"
           >
             Safety Guide
           </Link>
@@ -187,23 +190,23 @@ export function Navbar() {
         {mobileMenuOpen && (
           <div className="md:hidden py-4 border-t border-slate-200 space-y-4">
             <form onSubmit={handleSearchSubmit} role="search" className="relative flex gap-2">
-              <div className="relative flex-1">
+              <div className="relative flex-1 min-w-0">
                 <Search
-                  className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
                   type="search"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Maghanap ng biik, lahi, o barangay..."
-                  className="w-full h-11 pl-10 pr-3 text-sm bg-[#FAFAFA] text-slate-900 placeholder:text-slate-400 rounded-lg border border-slate-200 focus:bg-white focus:border-brand-700 focus:ring-0"
+                  placeholder="Maghanap ng biik o barangay..."
+                  className="w-full h-11 pl-9 pr-2.5 text-sm bg-[#FAFAFA] text-slate-900 placeholder:text-slate-400 rounded-lg border border-slate-200 focus:bg-white focus:border-brand-700 focus:ring-0"
                   autoFocus
                 />
               </div>
               <button
                 type="submit"
-                className="h-11 px-4 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-lg transition-colors duration-150 shrink-0"
+                className="h-11 px-3.5 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold rounded-lg transition-colors duration-150 shrink-0"
               >
                 Hanapin
               </button>

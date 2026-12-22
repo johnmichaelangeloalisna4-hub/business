@@ -15,12 +15,14 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
     color: var(--ink-primary);
     background-color: var(--surface-canvas);
     min-height: 100vh;
+    overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     text-rendering: optimizeLegibility;

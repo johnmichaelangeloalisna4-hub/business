@@ -93,8 +93,8 @@ function MessagesContent() {
         </div>
 
         {/* Conversation Surface */}
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col h-[calc(100vh-16rem)] min-h-[480px] max-h-[700px]">
-          <div className="px-5 py-4 bg-white border-b border-slate-200 flex items-center justify-between gap-4">
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col h-[calc(100dvh-18rem)] min-h-[380px] sm:min-h-[480px] max-h-[680px]">
+          <div className="px-4 sm:px-5 py-3.5 sm:py-4 bg-white border-b border-slate-200 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center font-bold text-slate-800 shrink-0">
                 R
@@ -114,7 +114,8 @@ function MessagesContent() {
 
             <a
               href="tel:09157890123"
-              className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-800 transition-colors duration-150 shrink-0"
+              aria-label="Tawagan si Rolando Reyes"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-800 transition-colors duration-150 shrink-0"
             >
               <PhoneCall className="w-4 h-4 text-brand-700" aria-hidden="true" />
               <span className="hidden sm:inline">Tawagan</span>
@@ -163,7 +164,7 @@ function MessagesContent() {
                 <span>{errorMsg}</span>
               </p>
             )}
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <input
                 type="text"
                 maxLength={2000}
@@ -171,12 +172,13 @@ function MessagesContent() {
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder="I-type ang iyong tugon..."
                 aria-label="Mensahe"
-                className="flex-1 h-11 text-sm px-4 bg-[#FAFAFA] focus:bg-white border border-slate-200 rounded-lg focus:border-brand-700 focus:ring-0 text-slate-900 placeholder:text-slate-400 transition-colors duration-150"
+                className="flex-1 min-w-0 h-11 text-sm px-3.5 sm:px-4 bg-[#FAFAFA] focus:bg-white border border-slate-200 rounded-lg focus:border-brand-700 focus:ring-0 text-slate-900 placeholder:text-slate-400 transition-colors duration-150"
               />
               <button
                 type="submit"
                 disabled={sending || !inputText.trim()}
-                className="min-h-[44px] px-5 bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm rounded-lg inline-flex items-center justify-center gap-2 transition-colors duration-150 disabled:opacity-50 shrink-0"
+                aria-label="Ipadala ang mensahe"
+                className="min-h-[44px] min-w-[44px] px-3.5 sm:px-5 bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm rounded-lg inline-flex items-center justify-center gap-2 transition-colors duration-150 disabled:opacity-50 shrink-0"
               >
                 <Send className="w-4 h-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Ipadala</span>

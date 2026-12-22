@@ -251,16 +251,16 @@ function DashboardContent() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 w-full lg:w-auto">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between sm:justify-end gap-2.5 w-full lg:w-auto">
                     <div
                       role="group"
                       aria-label={`Status ng ${item.title}`}
-                      className="inline-flex items-center bg-[#FAFAFA] border border-slate-200 p-1 rounded-lg gap-1"
+                      className="grid grid-cols-3 sm:inline-flex items-center bg-[#FAFAFA] border border-slate-200 p-1 rounded-lg gap-1 w-full sm:w-auto"
                     >
                       <button
                         type="button"
                         onClick={() => handleStatusChange(item.id, "available")}
-                        className={`min-h-[36px] px-3 text-xs font-semibold rounded-md transition-colors duration-150 ${
+                        className={`min-h-[44px] sm:min-h-[36px] px-2 sm:px-3 text-xs font-semibold rounded-md transition-colors duration-150 ${
                           item.status === "available"
                             ? "bg-brand-700 text-white"
                             : "text-slate-600 hover:text-slate-900 hover:bg-white"
@@ -271,7 +271,7 @@ function DashboardContent() {
                       <button
                         type="button"
                         onClick={() => handleStatusChange(item.id, "reserved")}
-                        className={`min-h-[36px] px-3 text-xs font-semibold rounded-md transition-colors duration-150 ${
+                        className={`min-h-[44px] sm:min-h-[36px] px-2 sm:px-3 text-xs font-semibold rounded-md transition-colors duration-150 ${
                           item.status === "reserved"
                             ? "bg-amber-600 text-white"
                             : "text-slate-600 hover:text-slate-900 hover:bg-white"
@@ -282,7 +282,7 @@ function DashboardContent() {
                       <button
                         type="button"
                         onClick={() => handleStatusChange(item.id, "sold")}
-                        className={`min-h-[36px] px-3 text-xs font-semibold rounded-md transition-colors duration-150 ${
+                        className={`min-h-[44px] sm:min-h-[36px] px-2 sm:px-3 text-xs font-semibold rounded-md transition-colors duration-150 ${
                           item.status === "sold"
                             ? "bg-rose-700 text-white"
                             : "text-slate-600 hover:text-slate-900 hover:bg-white"
@@ -292,7 +292,7 @@ function DashboardContent() {
                       </button>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center justify-end gap-1.5">
                       <Link
                         href={`/listings/${item.slug}`}
                         className="w-11 h-11 inline-flex items-center justify-center text-slate-500 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors duration-150"

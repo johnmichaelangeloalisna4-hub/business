@@ -119,16 +119,16 @@ export default async function HomePage({ searchParams }: PageProps) {
             </div>
 
             {/* Right 5 Cols: Purposeful Bento Market Snapshot */}
-            <div className="lg:col-span-5">
+            <div className="lg:col-span-5 min-w-0">
               <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2 bg-[#FAFAFA] border border-slate-200 rounded-2xl p-6 flex items-center justify-between gap-4">
-                  <div className="space-y-1">
+                <div className="col-span-2 bg-[#FAFAFA] border border-slate-200 rounded-2xl p-4 sm:p-6 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
                     <span className="text-xs font-medium text-slate-500 block">
                       Available na Ulo sa Villareal
                     </span>
-                    <p className="font-display text-3xl font-bold text-slate-900 tabular-nums tracking-[-0.02em]">
+                    <p className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums tracking-[-0.02em]">
                       {totalHeads.toLocaleString("en-PH")}{" "}
-                      <span className="text-base font-medium text-slate-500">heads</span>
+                      <span className="text-sm sm:text-base font-medium text-slate-500">heads</span>
                     </p>
                   </div>
                   <span className="px-2.5 py-1 rounded-md bg-brand-50 border border-brand-200 text-brand-800 text-xs font-semibold tabular-nums shrink-0">
@@ -136,29 +136,29 @@ export default async function HomePage({ searchParams }: PageProps) {
                   </span>
                 </div>
 
-                <div className="bg-[#FAFAFA] border border-slate-200 rounded-2xl p-5 space-y-1.5">
-                  <span className="text-xs font-medium text-slate-500 block">
+                <div className="bg-[#FAFAFA] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-1.5 min-w-0">
+                  <span className="text-xs font-medium text-slate-500 block truncate">
                     May Bakuna
                   </span>
-                  <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
+                  <p className="font-display text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
                     {vaccinatedCount}
                     <span className="text-sm font-medium text-slate-400">
                       /{initialListings.length}
                     </span>
                   </p>
-                  <p className="text-xs text-slate-500">Kumpleto sa health record</p>
+                  <p className="text-[11px] sm:text-xs text-slate-500">Kumpleto sa record</p>
                 </div>
 
-                <div className="bg-[#FAFAFA] border border-slate-200 rounded-2xl p-5 space-y-1.5">
-                  <span className="text-xs font-medium text-slate-500 flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-brand-700" aria-hidden="true" />
-                    Aktibong Barangay
+                <div className="bg-[#FAFAFA] border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-1.5 min-w-0">
+                  <span className="text-xs font-medium text-slate-500 flex items-center gap-1 truncate">
+                    <MapPin className="w-3.5 h-3.5 text-brand-700 shrink-0" aria-hidden="true" />
+                    <span className="truncate">Aktibong Brgy.</span>
                   </span>
-                  <p className="font-display text-2xl font-bold text-slate-900 tabular-nums">
+                  <p className="font-display text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">
                     {activeBarangays}
                     <span className="text-sm font-medium text-slate-400">/38</span>
                   </p>
-                  <p className="text-xs text-slate-500">Villareal, Samar</p>
+                  <p className="text-[11px] sm:text-xs text-slate-500 truncate">Villareal, Samar</p>
                 </div>
               </div>
             </div>

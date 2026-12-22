@@ -86,12 +86,12 @@ export function ListingCard({ listing }: ListingCardProps) {
         {/* Card Content */}
         <div className="p-5 flex-1 flex flex-col justify-between gap-4">
           <div className="space-y-3">
-            <div className="flex items-baseline justify-between gap-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="font-display text-2xl font-bold text-slate-900 tracking-[-0.02em] tabular-nums">
                 {formatCurrency(listing.price)}
               </span>
               <span
-                className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${
+                className={`text-[11px] font-semibold px-2 py-0.5 rounded border shrink-0 ${
                   listing.negotiable
                     ? "bg-brand-50 text-brand-800 border-brand-200"
                     : "bg-slate-100 text-slate-600 border-slate-200"
